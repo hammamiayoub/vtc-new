@@ -29,12 +29,14 @@ import {
   ShieldCheck,
   ShieldOff,
   Zap,
+  Eraser,
 } from 'lucide-react';
 import { AdminParcelQuotes } from './AdminParcelQuotes';
 import { AdminCommissionStatements } from './AdminCommissionStatements';
 import { AdminReports } from './AdminReports';
 import { AdminBlogPosts } from './AdminBlogPosts';
 import { AdminPricing } from './AdminPricing';
+import { AdminDriverCleanup } from './AdminDriverCleanup';
 import { DriverRatingDisplay } from './DriverRatingDisplay';
 import { Button } from './ui/Button';
 import { supabase } from '../lib/supabase';
@@ -100,7 +102,7 @@ interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-type AdminTabId = 'drivers' | 'clients' | 'vehicles' | 'subscriptions' | 'bookings' | 'parcels' | 'reports' | 'blog' | 'pricing';
+type AdminTabId = 'drivers' | 'clients' | 'vehicles' | 'subscriptions' | 'bookings' | 'parcels' | 'reports' | 'blog' | 'pricing' | 'cleanup';
 
 interface VehicleWithDriver extends Vehicle {
   driver?: {
@@ -1956,6 +1958,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     { id: 'reports', label: 'Signalements', shortLabel: 'Signalements', icon: Flag, attention: openReportsCount },
     { id: 'blog', label: 'Blog', shortLabel: 'Blog', icon: FileText },
     { id: 'pricing', label: 'Tarifs', shortLabel: 'Tarifs', icon: SlidersHorizontal },
+    { id: 'cleanup', label: 'Tri chauffeurs', shortLabel: 'Tri', icon: Eraser },
   ];
 
   // Afficher un écran de chargement pendant la vérification d'authentification
@@ -2079,7 +2082,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       <main className="w-full px-3 sm:px-4 lg:px-6 xl:px-8 py-4 sm:py-8">
         {/* Stats Cards */}
 
-        {activeTab !== 'blog' && activeTab !== 'pricing' && activeTab !== 'reports' && (
+        {activeTab !== 'blog' && activeTab !== 'pricing' && activeTab !== 'reports' && activeTab !== 'cleanup' && (
         <div className={`grid grid-cols-2 ${activeTab === 'bookings' ? 'md:grid-cols-5' : 'md:grid-cols-4'} gap-3 sm:gap-6 mb-4 sm:mb-8`}>
           {activeTab === 'bookings' ? (
             <>
@@ -2414,6 +2417,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           <AdminBlogPosts />
         ) : activeTab === 'reports' ? (
           <AdminReports onOpenCountChange={setOpenReportsCount} />
+        ) : activeTab === 'cleanup' ? (
+          <AdminDriverCleanup drivers={drivers} onChanged={fetchDrivers} />
         ) : activeTab === 'pricing' ? (
           <AdminPricing />
         ) : activeTab === 'bookings' ? (

@@ -11,7 +11,9 @@ import { adminClient, jsonResponse, requireAdmin } from '../_shared/auth.ts'
  *   suspend       : suspendre le compte
  *   unsuspend     : lever la suspension
  *
- * Directement sur un compte : { userId, role: 'client' | 'driver', action: 'suspend' | 'unsuspend', note? }
+ * Directement sur un compte : { userId, role: 'client' | 'driver', action: 'suspend' | 'unsuspend', note?, kind? }
+ *   kind = 'vehicle_cleanup' (chauffeur uniquement) : suspension de tri, la connexion reste possible et le compte
+ *   est réactivé automatiquement quand le véhicule devient conforme (trigger auto_lift_vehicle_cleanup_suspension).
  *
  * La suspension bloque la connexion (Supabase Auth) et met le statut à « suspended » ; la levée rétablit le statut
  * d'avant (table account_suspensions). Réservée aux administrateurs : passe par la clé service_role.
@@ -43,7 +45,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json()
-    const { reportId, userId, role, action, note } = body ?? {}
+    const { reportId, userId, role, action, note, kind } = body ?? {}
     const db = adminClient()
 
     let report: Record<string, any> | null = null
@@ -70,6 +72,8 @@ serve(async (req) => {
     }
 
     const table = targetRole === 'driver' ? 'drivers' : 'clients'
+    // Suspension de tri : seulement en direct, seulement pour un chauffeur
+    const isCleanup = kind === 'vehicle_cleanup' && !report && targetRole === 'driver'
     const cleanNote = typeof note === 'string' ? note.trim().slice(0, 1000) : ''
 
     // Garde-fous : jamais soi-même, jamais un autre administrateur
@@ -110,8 +114,10 @@ serve(async (req) => {
       reportStatus = 'action_taken'
       const { data: current } = await db.from(table).select('status').eq('id', targetId).maybeSingle()
       if (!current) return jsonResponse(corsHeaders, 404, { success: false, error: 'account_not_found' })
-      const { error: banError } = await db.auth.admin.updateUserById(targetId, { ban_duration: BAN_FOREVER })
-      if (banError) throw banError
+      if (!isCleanup) {
+        const { error: banError } = await db.auth.admin.updateUserById(targetId, { ban_duration: BAN_FOREVER })
+        if (banError) throw banError
+      }
       // Déjà suspendu : on ne crée pas de seconde entrée (elle écraserait le statut d'origine)
       if (current.status !== 'suspended') {
         await db.from('account_suspensions').insert({
@@ -121,6 +127,7 @@ serve(async (req) => {
           reason: cleanNote || null,
           report_id: report?.id ?? null,
           suspended_by: admin.user.id,
+          kind: isCleanup ? 'vehicle_cleanup' : 'moderation',
         })
       }
       await db.from(table).update({ status: 'suspended' }).eq('id', targetId)
