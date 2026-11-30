@@ -1014,17 +1014,19 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
                     <div>
                       <h3 className="font-semibold text-gray-900 text-sm sm:text-base">Statut</h3>
                       <p className="text-sm text-gray-600">
-                        {driver?.status === 'active' ? 'Actif' : 'En attente'}
+                        {driver?.status === 'active' ? 'Actif' : driver?.status === 'suspended' ? 'Suspendu' : 'En attente'}
                       </p>
                     </div>
                   </div>
-                  <Badge tone={driver?.status === 'active' ? 'success' : 'warning'} dot>
-                    {driver?.status === 'active' ? 'Compte actif' : 'En validation'}
+                  <Badge tone={driver?.status === 'active' ? 'success' : driver?.status === 'suspended' ? 'danger' : 'warning'} dot>
+                    {driver?.status === 'active' ? 'Compte actif' : driver?.status === 'suspended' ? 'Compte suspendu' : 'En validation'}
                   </Badge>
                   <p className="mt-3 text-sm text-gray-600">
                     {driver?.status === 'active'
                       ? 'Votre compte est actif et vous pouvez recevoir des courses.'
-                      : 'Votre compte est en cours de validation. Vous recevrez un email une fois approuvé.'}
+                      : driver?.status === 'suspended'
+                        ? "Votre compte est suspendu : vous n'apparaissez plus dans les recherches. Ajoutez votre véhicule avec une photo (véhicule de 2013 ou plus récent) : votre compte sera réactivé automatiquement."
+                        : 'Votre compte est en cours de validation. Vous recevrez un email une fois approuvé.'}
                   </p>
                 </div>
 
