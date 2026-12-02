@@ -256,7 +256,7 @@ export const TermsOfService: React.FC<TermsOfServiceProps> = ({ onBack }) => {
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-gray-900 rounded-full mt-2"></div>
-                  <span className="text-gray-700">Chaque nouveau chauffeur ou transporteur bénéficie de ses 2 premières courses terminées gratuites, une seule fois (courses de personnes et colis confondus). Ensuite, TuniDrive perçoit une commission de 10 % hors taxes sur le montant des courses terminées (non annulées) du mois, majorée de la TVA applicable (19 %). Il n&apos;y a pas d&apos;abonnement : un mois sans course ne donne lieu à aucune commission.</span>
+                  <span className="text-gray-700">Chaque nouveau chauffeur ou transporteur bénéficie de ses 2 premières courses terminées gratuites, une seule fois (courses de personnes et colis confondus). Ensuite, TuniDrive perçoit une commission de 4,2 % hors taxes sur le montant des courses terminées (non annulées) du mois, majorée de la TVA applicable (19 %), soit environ 5 % TTC. Ce taux est un taux promotionnel susceptible d&apos;évoluer ; le taux en vigueur est celui affiché dans l&apos;espace « Ma commission » du chauffeur. Il n&apos;y a pas d&apos;abonnement : un mois sans course ne donne lieu à aucune commission.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-gray-900 rounded-full mt-2"></div>

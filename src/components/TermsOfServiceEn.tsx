@@ -243,7 +243,7 @@ export const TermsOfServiceEn: React.FC<TermsOfServiceEnProps> = ({ onBack }) =>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-gray-900 rounded-full mt-2"></div>
-                  <span className="text-gray-700">Each new driver or carrier gets their first 2 completed rides free, once only (passenger rides and parcels combined). After that, TuniDrive charges a 10% commission, excluding tax, on the amount of the rides completed (not cancelled) during the month, plus the applicable VAT (19%). There is no subscription: a month without any ride means no commission.</span>
+                  <span className="text-gray-700">Each new driver or carrier gets their first 2 completed rides free, once only (passenger rides and parcels combined). After that, TuniDrive charges a 4.2% commission, excluding tax, on the amount of the rides completed (not cancelled) during the month, plus the applicable VAT (19%), i.e. about 5% including tax. This is a promotional rate that may change; the rate in force is the one shown in the driver's “My commission” section. There is no subscription: a month without any ride means no commission.</span>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-gray-900 rounded-full mt-2"></div>

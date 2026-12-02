@@ -460,9 +460,9 @@ export async function fetchAdminBookingRows(): Promise<AdminBookingRow[]> {
   );
 }
 
-export async function fetchAdminParcelStatuses(): Promise<Array<{ status: string }>> {
-  return fetchAllPages<{ status: string }>(() =>
-    supabase.from('parcel_quote_requests').select('status')
+export async function fetchAdminParcelStatuses(): Promise<Array<{ status: string; service_scope?: string | null }>> {
+  return fetchAllPages<{ status: string; service_scope?: string | null }>(() =>
+    supabase.from('parcel_quote_requests').select('status, service_scope')
   );
 }
 
@@ -652,9 +652,11 @@ export function assembleAdminVehicles<
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
-export function aggregateParcelStats(rows: Array<{ status: string }>) {
+export function aggregateParcelStats(rows: Array<{ status: string; service_scope?: string | null }>) {
   return {
     total: rows.length,
+    local: rows.filter((row) => row.service_scope === 'local').length,
+    international: rows.filter((row) => row.service_scope !== 'local').length,
     pending: rows.filter((row) => row.status === 'pending').length,
     quoted: rows.filter((row) => row.status === 'quoted').length,
     accepted: rows.filter((row) => row.status === 'accepted' || row.status === 'completed').length,
