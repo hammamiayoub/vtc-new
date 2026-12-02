@@ -209,7 +209,7 @@ export const faqCategories: FaqCategory[] = [
         id: "pl9",
         question: "Y a-t-il un abonnement pour être transporteur local ?",
         answer:
-          "Non, il n'y a pas d'abonnement. Les mêmes règles que pour les chauffeurs s'appliquent : vos 2 premières courses sont gratuites, puis TuniDrive perçoit une commission de 10 % HT (+ 19 % de TVA) sur les courses terminées chaque mois. Les courses VTC et les livraisons de colis sont comptées ensemble.\n\nUne course est facturée lorsqu'elle est terminée (non annulée). Si vous ne faites aucune course dans le mois, vous ne payez rien.",
+          "Non, il n'y a pas d'abonnement. Les mêmes règles que pour les chauffeurs s'appliquent : vos 2 premières courses sont gratuites, puis TuniDrive perçoit une commission de 4,2 % HT (+ 19 % de TVA, soit environ 5 % TTC) sur les courses terminées chaque mois. Les courses VTC et les livraisons de colis sont comptées ensemble.\n\nUne course est facturée lorsqu'elle est terminée (non annulée). Si vous ne faites aucune course dans le mois, vous ne payez rien.",
       },
     ],
   },
@@ -240,7 +240,7 @@ export const faqCategories: FaqCategory[] = [
         id: "d4",
         question: "Combien coûte la plateforme pour un chauffeur ?",
         answer:
-          "Il n'y a pas d'abonnement. TuniDrive perçoit une commission de 10 % HT sur le montant des courses que vous terminez dans le mois, majorée de 19 % de TVA (soit 11,9 % TTC).\n\nExemple : 1 000 TND de courses terminées = 100 TND HT de commission, soit 119 TND TTC à virer.\n\nVos 2 premières courses sont gratuites, et un mois sans course ne coûte rien.",
+          "Il n'y a pas d'abonnement. TuniDrive perçoit une commission de 4,2 % HT sur le montant des courses que vous terminez dans le mois, majorée de 19 % de TVA (soit environ 5 % TTC).\n\nExemple : 1 000 TND de courses terminées = 42 TND HT de commission, soit 49,98 TND TTC à virer.\n\nCe taux est promotionnel et peut évoluer. Vos 2 premières courses sont gratuites, et un mois sans course ne coûte rien.",
       },
       {
         id: "d5",
@@ -252,7 +252,7 @@ export const faqCategories: FaqCategory[] = [
         id: "d6",
         question: "Combien de courses gratuites ai-je ?",
         answer:
-          "Chaque nouveau chauffeur bénéficie de ses 2 premières courses terminées gratuites, une seule fois (courses de personnes et colis confondus). Ensuite, la commission de 10 % HT s'applique aux courses terminées.\n\nCes 2 courses ne limitent pas votre accès : vous pouvez accepter des courses normalement dès votre inscription.",
+          "Chaque nouveau chauffeur bénéficie de ses 2 premières courses terminées gratuites, une seule fois (courses de personnes et colis confondus). Ensuite, la commission de 4,2 % HT (environ 5 % TTC) s'applique aux courses terminées.\n\nCes 2 courses ne limitent pas votre accès : vous pouvez accepter des courses normalement dès votre inscription.",
       },
       {
         id: "d7",

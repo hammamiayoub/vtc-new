@@ -133,7 +133,7 @@ export const DriverCommission: React.FC<Props> = ({ driverId }) => {
       <div>
         <h3 id="commission-title" className="text-xl font-semibold text-gray-900">Ma commission</h3>
         <p className="text-sm text-gray-600">
-          Chaque début de mois, TuniDrive calcule 10 % du montant de vos courses terminées le mois précédent (vos 2
+          Chaque début de mois, TuniDrive calcule 4,2 % HT (environ 5 % TTC) du montant de vos courses terminées le mois précédent (vos 2
           premières courses sont offertes). Aucune course, aucun paiement.
         </p>
       </div>

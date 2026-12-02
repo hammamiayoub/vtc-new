@@ -753,9 +753,7 @@ export const ClientDashboard: React.FC<ClientDashboardProps> = ({ onLogout }) =>
               <div className="divide-y divide-gray-200">
                 {bookings.map((booking) => {
                   const showDriverCard =
-                    (booking.status === 'accepted' ||
-                      booking.status === 'in_progress' ||
-                      booking.status === 'completed') &&
+                    (booking.status === 'accepted' || booking.status === 'in_progress') &&
                     !!booking.drivers;
                   return (
                   <div key={booking.id} className="p-4 sm:p-6">
@@ -842,7 +840,7 @@ export const ClientDashboard: React.FC<ClientDashboardProps> = ({ onLogout }) =>
                               {booking.drivers.first_name} {booking.drivers.last_name}
                             </p>
                             <p className="text-xs text-gray-500">{en ? 'Assigned driver' : 'Chauffeur assigné'}</p>
-                            {booking.drivers.phone && (
+                            {booking.drivers.phone && booking.status !== 'completed' && booking.status !== 'cancelled' && (
                               <a
                                 href={`tel:${booking.drivers.phone}`}
                                 className="focus-ring mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-sm font-medium text-gray-900 underline underline-offset-2 lg:min-h-0"

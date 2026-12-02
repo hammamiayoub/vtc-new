@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue, lazy, Suspense } from 'react';
 import { authBearer } from '../utils/edgeAuth';
 import { BookingStatusBadge, DriverStatusBadge } from './ui/StatusBadge';
 import { 
@@ -31,12 +31,12 @@ import {
   Zap,
   Eraser,
 } from 'lucide-react';
-import { AdminParcelQuotes } from './AdminParcelQuotes';
-import { AdminCommissionStatements } from './AdminCommissionStatements';
-import { AdminReports } from './AdminReports';
-import { AdminBlogPosts } from './AdminBlogPosts';
-import { AdminPricing } from './AdminPricing';
-import { AdminDriverCleanup } from './AdminDriverCleanup';
+const AdminParcelQuotes = lazy(() => import('./AdminParcelQuotes').then((m) => ({ default: m.AdminParcelQuotes })));
+const AdminCommissionStatements = lazy(() => import('./AdminCommissionStatements').then((m) => ({ default: m.AdminCommissionStatements })));
+const AdminReports = lazy(() => import('./AdminReports').then((m) => ({ default: m.AdminReports })));
+const AdminBlogPosts = lazy(() => import('./AdminBlogPosts').then((m) => ({ default: m.AdminBlogPosts })));
+const AdminPricing = lazy(() => import('./AdminPricing').then((m) => ({ default: m.AdminPricing })));
+const AdminDriverCleanup = lazy(() => import('./AdminDriverCleanup').then((m) => ({ default: m.AdminDriverCleanup })));
 import { DriverRatingDisplay } from './DriverRatingDisplay';
 import { Button } from './ui/Button';
 import { supabase } from '../lib/supabase';
@@ -336,6 +336,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTabId>('drivers');
+  const activeTabRef = useRef<AdminTabId>('drivers');
+  activeTabRef.current = activeTab;
+  const bookingsLoadedRef = useRef(false);
+  // Affichage progressif des longues listes (évite de rendre des milliers de lignes d'un coup)
+  const PAGE_SIZE = 40;
+  const [listLimit, setListLimit] = useState(PAGE_SIZE);
   const [openReportsCount, setOpenReportsCount] = useState(0);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
@@ -349,6 +355,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [parcelRefreshKey, setParcelRefreshKey] = useState(0);
   const [parcelStats, setParcelStats] = useState({
     total: 0,
+    local: 0,
+    international: 0,
     pending: 0,
     quoted: 0,
     accepted: 0,
@@ -1486,6 +1494,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         }))
       );
       setBookingsLoaded(true);
+      bookingsLoadedRef.current = true;
     } catch (error) {
       console.error('Erreur lors de la récupération des réservations:', error);
     } finally {
@@ -1510,8 +1519,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
     try {
       await Promise.all([loadCoreLists(), fetchParcelStats()]);
-      void fetchBookings();
-      setParcelRefreshKey((key) => key + 1);
+      if (activeTabRef.current === 'bookings') void fetchBookings();
+      if (activeTabRef.current === 'parcels') setParcelRefreshKey((key) => key + 1);
     } catch (error) {
       console.error('Erreur lors du chargement du dashboard admin:', error);
     } finally {
@@ -1803,16 +1812,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     </span>
   );
 
-  const pendingDrivers = drivers.filter(d => d.status === 'pending');
-  const activeDrivers = drivers.filter(d => d.status === 'active');
-  const rejectedDrivers = drivers.filter(d => d.status === 'rejected');
-  const suspendedDrivers = drivers.filter(d => d.status === 'suspended');
-  const suspendedClientsCount = clients.filter(c => c.status === 'suspended').length;
-  const visibleClients = clients.filter(c => {
+  const { pendingDrivers, activeDrivers, rejectedDrivers, suspendedDrivers } = useMemo(() => ({
+    pendingDrivers: drivers.filter(d => d.status === 'pending'),
+    activeDrivers: drivers.filter(d => d.status === 'active'),
+    rejectedDrivers: drivers.filter(d => d.status === 'rejected'),
+    suspendedDrivers: drivers.filter(d => d.status === 'suspended'),
+  }), [drivers]);
+  const suspendedClientsCount = useMemo(() => clients.filter(c => c.status === 'suspended').length, [clients]);
+  const visibleClients = useMemo(() => clients.filter(c => {
     if (clientStatusFilter === 'all') return true;
     if (clientStatusFilter === 'suspended') return c.status === 'suspended';
     return c.status !== 'suspended';
-  });
+  }), [clients, clientStatusFilter]);
+
+  // Réservations : chargées à l'ouverture de l'onglet (liste complète lourde), plus au démarrage
+  useEffect(() => {
+    if (isAuthenticated && activeTab === 'bookings' && !bookingsLoadedRef.current) void fetchBookings();
+  }, [isAuthenticated, activeTab]);
+
+  // Remise à zéro de la pagination quand on change d'onglet ou de filtre
+  useEffect(() => {
+    setListLimit(PAGE_SIZE);
+  }, [activeTab, driverSearch, driverStatusFilter, bookingSearch, bookingStatusFilter, vehicleTypeFilter, vehicleDriverStatusFilter, clientStatusFilter]);
 
   // Compteur de départs immédiats : rechargé à l'ouverture de l'onglet Réservations, puis chaque minute.
   useEffect(() => {
@@ -1853,8 +1874,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     ? bookings.filter(b => b.status === 'completed').reduce((sum, b) => sum + (b.priceTnd || 0), 0)
     : bookingTotals.revenue;
 
+  const deferredDriverSearch = useDeferredValue(driverSearch);
+  const deferredBookingSearch = useDeferredValue(bookingSearch);
+
   const filteredDrivers = useMemo(() => {
-    const query = driverSearch.trim().toLowerCase();
+    const query = deferredDriverSearch.trim().toLowerCase();
     return drivers.filter((driver) => {
       const matchesStatus = driverStatusFilter === 'all' || driver.status === driverStatusFilter;
       if (!matchesStatus) return false;
@@ -1868,10 +1892,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         driver.licenseNumber,
       ].some((value) => (value || '').toLowerCase().includes(query));
     });
-  }, [drivers, driverSearch, driverStatusFilter]);
+  }, [drivers, deferredDriverSearch, driverStatusFilter]);
 
   const filteredBookings = useMemo(() => {
-    const query = bookingSearch.trim().toLowerCase();
+    const query = deferredBookingSearch.trim().toLowerCase();
     return bookings.filter((booking) => {
       const matchesStatus =
         bookingStatusFilter === 'all' ||
@@ -1893,7 +1917,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         booking.drivers?.phone,
       ].some((value) => (value || '').toLowerCase().includes(query));
     });
-  }, [bookings, bookingSearch, bookingStatusFilter]);
+  }, [bookings, deferredBookingSearch, bookingStatusFilter]);
 
   const reassignCandidates = useMemo(() => {
     if (!bookingToReassign || !reassignEligibleIds) return [];
@@ -1940,6 +1964,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   }, [vehicles, vehicleTypeFilter, vehicleDriverStatusFilter]);
 
   const pendingSubscriptions = subscriptions.filter((s) => s.paymentStatus === 'pending').length;
+
+  const activeListTotal =
+    activeTab === 'bookings' ? filteredBookings.length
+    : activeTab === 'vehicles' ? filteredVehicles.length
+    : activeTab === 'drivers' ? filteredDrivers.length
+    : activeTab === 'clients' ? visibleClients.length
+    : 0;
+  const listBar = activeListTotal > listLimit ? (
+    <div className="flex flex-col items-center gap-2 py-4">
+      <p className="text-xs text-gray-500">{Math.min(listLimit, activeListTotal)} affichés sur {activeListTotal}</p>
+      <button
+        type="button"
+        onClick={() => setListLimit((n) => n + PAGE_SIZE * 2)}
+        className="px-4 py-2 text-sm rounded-lg border border-gray-300 bg-white hover:bg-gray-50"
+      >
+        Afficher plus
+      </button>
+    </div>
+  ) : null;
 
   const adminTabs: {
     id: AdminTabId;
@@ -2316,6 +2359,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-gray-900 text-xs sm:text-sm truncate">Demandes colis</h3>
                     <p className="text-xl sm:text-2xl font-bold text-gray-900">{parcelStats.total}</p>
+                    <p className="text-[11px] sm:text-xs text-gray-500">
+                      {parcelStats.local} local · {parcelStats.international} international
+                    </p>
                   </div>
                 </div>
               </div>
@@ -2413,6 +2459,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         )}
 
         {/* Content based on active tab */}
+        <Suspense fallback={<div className="flex justify-center py-16"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand" /></div>}>
         {activeTab === 'blog' ? (
           <AdminBlogPosts />
         ) : activeTab === 'reports' ? (
@@ -2495,7 +2542,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
               </div>
             ) : (
               <div className="divide-y divide-gray-200">
-                {filteredBookings.map((booking) => (
+                {filteredBookings.slice(0, listLimit).map((booking) => (
                   <div key={booking.id} className="p-4 sm:p-6 hover:bg-gray-50 transition-colors">
                     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                       <div className="flex-1 min-w-0">
@@ -2651,7 +2698,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         ) : activeTab === 'parcels' ? (
           <div className="bg-white rounded-xl shadow-sm overflow-hidden p-4 sm:p-6">
             <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4">
-              Demandes de transport international de colis
+              Suivi des colis (locaux et internationaux)
             </h2>
             <AdminParcelQuotes refreshKey={parcelRefreshKey} />
           </div>
@@ -2734,7 +2781,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {filteredVehicles.map((vehicle) => (
+                  {filteredVehicles.slice(0, listLimit).map((vehicle) => (
                     <tr key={vehicle.id} className="hover:bg-gray-50 transition-colors">
                       {/* Véhicule */}
                       <td className="px-3 py-3">
@@ -2884,7 +2931,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             {/* Version mobile/tablet - Cards des véhicules */}
             <div className="lg:hidden">
               <div className="divide-y divide-gray-200">
-                {filteredVehicles.map((vehicle) => (
+                {filteredVehicles.slice(0, listLimit).map((vehicle) => (
                   <div key={vehicle.id} className="p-6 hover:bg-gray-50 transition-colors">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
@@ -3177,7 +3224,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredDrivers.map((driver) => (
+                {filteredDrivers.slice(0, listLimit).map((driver) => (
                   <tr key={driver.id} className="group hover:bg-gray-50 transition-colors">
                     {/* Chauffeur */}
                     <td className="px-3 py-3">
@@ -3360,7 +3407,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           {/* Version mobile/tablet - Cards */}
           <div className="lg:hidden">
             <div className="divide-y divide-gray-200">
-              {filteredDrivers.map((driver) => (
+              {filteredDrivers.slice(0, listLimit).map((driver) => (
                 <div key={driver.id} className="p-6 hover:bg-gray-50 transition-colors">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">
@@ -3574,7 +3621,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {visibleClients.map((client) => (
+                  {visibleClients.slice(0, listLimit).map((client) => (
                     <tr key={client.id} className="hover:bg-gray-50 transition-colors">
                       {/* Client */}
                       <td className="px-3 py-3">
@@ -3709,7 +3756,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             {/* Version mobile/tablet - Cards des clients */}
             <div className="lg:hidden">
               <div className="divide-y divide-gray-200">
-                {visibleClients.map((client) => (
+                {visibleClients.slice(0, listLimit).map((client) => (
                   <div key={client.id} className="p-6 hover:bg-gray-50 transition-colors">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
@@ -3819,6 +3866,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             )}
           </div>
         )}
+        {listBar}
+        </Suspense>
       </main>
 
       {/* Driver Detail Modal */}

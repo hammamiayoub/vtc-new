@@ -135,6 +135,8 @@ export const BookingConfirmation: React.FC<BookingConfirmationProps> = ({
     }
   };
 
+  const contactVisible = booking?.status !== 'completed' && booking?.status !== 'cancelled';
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -324,8 +326,8 @@ export const BookingConfirmation: React.FC<BookingConfirmationProps> = ({
                   </div>
                 </div>
 
-                {/* Contact */}
-                {driver.phone && (
+                {/* Contact : masqué une fois la course terminée ou annulée */}
+                {contactVisible && driver.phone && (
                   <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -385,7 +387,7 @@ export const BookingConfirmation: React.FC<BookingConfirmationProps> = ({
                 )}
 
                 {/* Actions */}
-                <div className="space-y-3">
+                {contactVisible && <div className="space-y-3">
                   {driver.phone && (
                     <a
                       href={`tel:${driver.phone}`}
@@ -403,7 +405,7 @@ export const BookingConfirmation: React.FC<BookingConfirmationProps> = ({
                     <MessageSquare size={20} />
                     {en ? 'Send a text' : 'Envoyer un SMS'}
                   </a>
-                </div>
+                </div>}
               </div>
             ) : (
               <div className="text-center py-8">

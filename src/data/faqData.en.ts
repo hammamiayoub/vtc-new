@@ -198,7 +198,7 @@ export const faqCategoriesEn: FaqCategory[] = [
         id: 'pl9',
         question: 'Is there a subscription to be a local carrier?',
         answer:
-          'No, there is no subscription. The same rules as for drivers apply: your first 2 rides are free, then TuniDrive charges a 10% commission (excl. tax, plus 19% VAT) on the rides completed each month. Private-hire rides and parcel deliveries are counted together.\n\nA ride is charged once it is completed (not cancelled). If you do not complete any ride in a month, you pay nothing.',
+          'No, there is no subscription. The same rules as for drivers apply: your first 2 rides are free, then TuniDrive charges a 4.2% commission (excl. tax, plus 19% VAT, i.e. about 5% incl. tax) on the rides completed each month. Private-hire rides and parcel deliveries are counted together.\n\nA ride is charged once it is completed (not cancelled). If you do not complete any ride in a month, you pay nothing.',
       },
     ],
   },
@@ -229,7 +229,7 @@ export const faqCategoriesEn: FaqCategory[] = [
         id: 'd4',
         question: 'How much does the platform cost for a driver?',
         answer:
-          'There is no subscription. TuniDrive charges a 10% commission, excl. tax, on the amount of the rides you complete during the month, plus 19% VAT (11.9% incl. tax).\n\nExample: 1,000 TND of completed rides = 100 TND commission excl. tax, i.e. 119 TND incl. tax to transfer.\n\nYour first 2 rides are free, and a month without a ride costs nothing.',
+          'There is no subscription. TuniDrive charges a 4.2% commission, excl. tax, on the amount of the rides you complete during the month, plus 19% VAT (about 5% incl. tax).\n\nExample: 1,000 TND of completed rides = 42 TND commission excl. tax, i.e. 49.98 TND incl. tax to transfer.\n\nThis rate is promotional and may change. Your first 2 rides are free, and a month without a ride costs nothing.',
       },
       {
         id: 'd5',
@@ -241,7 +241,7 @@ export const faqCategoriesEn: FaqCategory[] = [
         id: 'd6',
         question: 'How many free rides do I get?',
         answer:
-          'Each new driver gets their first 2 completed rides free, once only (passenger rides and parcels combined). After that, the 10% commission (excl. tax) applies to completed rides.\n\nThese 2 rides do not limit your access: you can accept rides normally from signup.',
+          'Each new driver gets their first 2 completed rides free, once only (passenger rides and parcels combined). After that, the 4.2% commission (excl. tax, about 5% incl. tax) applies to completed rides.\n\nThese 2 rides do not limit your access: you can accept rides normally from signup.',
       },
       {
         id: 'd7',
