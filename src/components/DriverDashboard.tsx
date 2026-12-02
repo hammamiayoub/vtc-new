@@ -62,8 +62,14 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
   );
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [uploadingVehiclePhoto, setUploadingVehiclePhoto] = useState(false);
-  // Accès aux nouvelles courses (false = relevé de commission en retard)
-  const [subscriptionStatus, setSubscriptionStatus] = useState<{ canAcceptMoreBookings: boolean } | null>(null);
+  // Accès aux nouvelles courses. commissionOverdue : le blocage vient d'un relevé de commission en retard
+  // (sinon : quota gratuit épuisé / abonnement requis, ancien modèle).
+  const [subscriptionStatus, setSubscriptionStatus] = useState<
+    { canAcceptMoreBookings: boolean; commissionOverdue: boolean } | null
+  >(null);
+  const accessBlockedText = (overdue: boolean | undefined) => overdue
+    ? 'Votre relevé de commission est en retard.\n\nRéglez-le puis déclarez votre paiement dans l\'onglet "Ma commission" pour reprendre les courses.'
+    : 'Votre quota de courses gratuites est épuisé et aucun abonnement actif n\'est enregistré.\n\nContactez le support pour reprendre les courses.';
   const appDownloadPrompt = useAppDownloadPrompt();
 
   // Hook pour les notifications
@@ -134,7 +140,20 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
       }
 
       if (data && data.length > 0) {
-        return { canAcceptMoreBookings: Boolean(data[0].can_accept_more_bookings) };
+        const canAcceptMoreBookings = Boolean(data[0].can_accept_more_bookings);
+        let commissionOverdue = false;
+        if (!canAcceptMoreBookings) {
+          // Le blocage vient-il d'un relevé en retard (modèle commission) ou de l'ancien quota gratuit ?
+          // Le réglage enforcement_enabled n'est lisible que par les admins : on se fie au relevé du chauffeur.
+          const { data: overdue } = await supabase
+            .from('driver_commission_statements')
+            .select('id')
+            .eq('driver_id', driver.id)
+            .eq('status', 'overdue')
+            .limit(1);
+          commissionOverdue = (overdue?.length ?? 0) > 0;
+        }
+        return { canAcceptMoreBookings, commissionOverdue };
       }
     } catch (error) {
       console.error('Erreur:', error);
@@ -323,11 +342,7 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
 
         if (currentSubscriptionStatus && !currentSubscriptionStatus.canAcceptMoreBookings) {
           setSubscriptionStatus(currentSubscriptionStatus);
-          alert(
-            '❌ Accès aux nouvelles courses suspendu\n\n' +
-            'Votre relevé de commission est en retard.\n\n' +
-            'Réglez-le puis déclarez votre paiement dans l\'onglet "Ma commission" pour reprendre les courses.'
-          );
+          alert('❌ Accès aux nouvelles courses suspendu\n\n' + accessBlockedText(currentSubscriptionStatus.commissionOverdue));
           return;
         }
       }
@@ -351,10 +366,10 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
       if (error) {
         console.error('Erreur lors de la mise à jour:', error);
         if (error.message?.includes('subscription_required')) {
+          // Le message du déclencheur dit déjà quel modèle s'applique (commission ou quota gratuit)
           alert(
             '❌ Accès aux nouvelles courses suspendu\n\n' +
-            'Votre relevé de commission est en retard.\n\n' +
-            'Réglez-le puis déclarez votre paiement dans l\'onglet "Ma commission" pour reprendre les courses.'
+            accessBlockedText(!error.message.includes('quota') && !error.message.includes('gratuites'))
           );
           await checkSubscriptionStatus();
         } else {
@@ -891,21 +906,24 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
         {/* Notification Permission */}
         <NotificationPermission />
 
-        {/* Accès suspendu : relevé de commission en retard */}
+        {/* Accès suspendu : relevé de commission en retard, ou quota gratuit épuisé (ancien modèle) */}
         {driver && subscriptionStatus && !subscriptionStatus.canAcceptMoreBookings && (
           <Alert tone="warning" className="mb-6 sm:mb-8" title="Accès aux nouvelles courses suspendu">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p>
-                Votre relevé de commission est en retard. Réglez-le et déclarez votre paiement pour reprendre les
-                courses : vous restez actif dès que le paiement est déclaré.
+                {subscriptionStatus.commissionOverdue
+                  ? 'Votre relevé de commission est en retard. Réglez-le et déclarez votre paiement pour reprendre les courses : vous restez actif dès que le paiement est déclaré.'
+                  : 'Votre quota de courses gratuites est épuisé et aucun abonnement actif n\'est enregistré. Contactez le support pour reprendre les courses.'}
               </p>
-              <Button
-                size="sm"
-                onClick={() => setActiveTab('subscription')}
-                className="flex-shrink-0 bg-black hover:bg-gray-800 text-white"
-              >
-                Voir ma commission
-              </Button>
+              {subscriptionStatus.commissionOverdue && (
+                <Button
+                  size="sm"
+                  onClick={() => setActiveTab('subscription')}
+                  className="flex-shrink-0 bg-black hover:bg-gray-800 text-white"
+                >
+                  Voir ma commission
+                </Button>
+              )}
             </div>
           </Alert>
         )}
@@ -1253,12 +1271,15 @@ export const DriverDashboard: React.FC<DriverDashboardProps> = ({ onLogout }) =>
             {subscriptionStatus && !subscriptionStatus.canAcceptMoreBookings && (
               <div className="mb-6 p-4 bg-warning-50 border border-warning-200 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <p className="text-sm text-warning-900">
-                  Votre accès est suspendu : votre relevé de commission est en retard. Réglez-le pour
-                  envoyer de nouvelles propositions (courses et colis).
+                  {subscriptionStatus.commissionOverdue
+                    ? 'Votre accès est suspendu : votre relevé de commission est en retard. Réglez-le pour envoyer de nouvelles propositions (courses et colis).'
+                    : 'Votre accès est suspendu : quota gratuit épuisé et aucun abonnement actif. Contactez le support.'}
                 </p>
-                <Button size="sm" onClick={() => setActiveTab('subscription')}>
-                  Voir ma commission
-                </Button>
+                {subscriptionStatus.commissionOverdue && (
+                  <Button size="sm" onClick={() => setActiveTab('subscription')}>
+                    Voir ma commission
+                  </Button>
+                )}
               </div>
             )}
             <TransporteurRequests driverId={driver.id} />

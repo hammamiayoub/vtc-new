@@ -142,6 +142,35 @@ export class DriverSearchFetchError extends Error {
   }
 }
 
+/**
+ * Fiches chauffeur + véhicules + disponibilités du jour, via get_driver_public_cards (sans e-mail, téléphone ni
+ * permis : ces coordonnées ne sont plus lues pour tous les chauffeurs, voir l'audit du 2026-12-02).
+ * Repli sur l'ancienne lecture directe de « drivers » tant que la fonction n'est pas déployée en base,
+ * pour que l'ordre de déploiement (web / migration) n'ait pas d'importance.
+ * `ids` null = tous les chauffeurs actifs.
+ */
+async function fetchDriverEntries(
+  ids: string[] | null,
+  scheduledDate: string,
+  legacySelect: string,
+): Promise<EnrichedDriver[]> {
+  const { data, error } = await supabase.rpc('get_driver_public_cards', {
+    p_ids: ids,
+    p_date: scheduledDate,
+  });
+  if (!error) {
+    return ((data || []) as Omit<EnrichedDriver, 'email'>[]).map(
+      (card) => ({ ...card, email: '' }) as EnrichedDriver,
+    );
+  }
+
+  console.warn('get_driver_public_cards indisponible, lecture directe de drivers:', error.message);
+  const base = supabase.from('drivers').select(legacySelect);
+  const legacy = ids ? await base.in('id', ids).eq('status', 'active') : await base.eq('status', 'active');
+  if (legacy.error) throw legacy.error;
+  return (legacy.data || []) as unknown as EnrichedDriver[];
+}
+
 async function fetchDriversWithAvailability(
   scheduledDate: string,
   scheduledTime: string,
@@ -158,13 +187,7 @@ async function fetchDriversWithAvailability(
       return [];
     }
 
-    const { data: enriched, error: enrichErr } = await supabase
-      .from('drivers')
-      .select(DRIVER_ENRICH_SELECT)
-      .in('id', ids);
-    if (enrichErr) throw enrichErr;
-
-    let driversWithAvailability = (enriched || []) as EnrichedDriver[];
+    let driversWithAvailability = await fetchDriverEntries(ids, scheduledDate, DRIVER_ENRICH_SELECT);
 
     const rpcDriverIds = driversWithAvailability.map((d) => d.id);
     const { data: additionalDriversData, error: additionalErr } = await supabase
@@ -184,17 +207,15 @@ async function fetchDriversWithAvailability(
       );
 
       if (additionalDriverIds.length > 0) {
-        const { data: additionalEnriched, error: additionalEnrichErr } = await supabase
-          .from('drivers')
-          .select(DRIVER_ENRICH_SELECT)
-          .in('id', additionalDriverIds)
-          .eq('status', 'active');
-
-        if (!additionalEnrichErr && additionalEnriched) {
-          driversWithAvailability = [
-            ...driversWithAvailability,
-            ...(additionalEnriched as EnrichedDriver[]),
-          ];
+        try {
+          const additionalEnriched = await fetchDriverEntries(
+            additionalDriverIds,
+            scheduledDate,
+            DRIVER_ENRICH_SELECT,
+          );
+          driversWithAvailability = [...driversWithAvailability, ...additionalEnriched];
+        } catch (additionalEnrichErr) {
+          console.warn('Chauffeurs supplémentaires non récupérés:', additionalEnrichErr);
         }
       }
     }
@@ -202,12 +223,7 @@ async function fetchDriversWithAvailability(
     return driversWithAvailability;
   } catch (rpcErr) {
     console.warn('RPC get_available_drivers indisponible, fallback client-side:', rpcErr);
-    const fallback = await supabase
-      .from('drivers')
-      .select(DRIVER_FALLBACK_SELECT)
-      .eq('status', 'active');
-    if (fallback.error) throw fallback.error;
-    return (fallback.data || []) as EnrichedDriver[];
+    return fetchDriverEntries(null, scheduledDate, DRIVER_FALLBACK_SELECT);
   }
 }
 
