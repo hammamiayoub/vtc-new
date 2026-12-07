@@ -8,6 +8,9 @@ import {
   configToDraft,
   draftToConfig,
   previewBasePrice,
+  previewVehiclePrice,
+  previewVehicleTypes,
+  VEHICLE_TYPE_LABELS,
   type DraftTier,
   type PricingDraft,
   type PricingRow,
@@ -27,6 +30,9 @@ const describeError = (message: string): string => {
   }
   return message;
 };
+
+/** Distances de l'aperçu par type de véhicule. */
+const VEHICLE_PREVIEW_DISTANCES_KM = [10, 20, 50, 100, 150, 250];
 
 const money = (n: number): string => n.toFixed(2).replace('.', ',');
 
@@ -291,6 +297,68 @@ export const AdminPricing: React.FC = () => {
                   <Field label="Plafond cumulé" suffix="%" value={draft.max} onChange={(v) => setField({ max: v })} />
                 </div>
               </div>
+
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-gray-900">Coefficient par type de véhicule</h4>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {draft.vehicleMultipliers.map((row, i) => (
+                    <Field
+                      key={row.type}
+                      label={VEHICLE_TYPE_LABELS[row.type] ?? row.type}
+                      suffix="×"
+                      value={row.value}
+                      onChange={(v) =>
+                        setField({
+                          vehicleMultipliers: draft.vehicleMultipliers.map((r, j) => (j === i ? { ...r, value: v } : r)),
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-gray-500">
+                  Multiplie le prix (prise en charge + kilomètres), avant suppléments horaires. Entre 0,5 et 20.
+                </p>
+              </div>
+
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-gray-900">Longue distance (van, minibus, bus)</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Types de véhicule concernés"
+                    value={draft.longRangeTypes}
+                    onChange={(v) => setField({ longRangeTypes: v })}
+                    hint="Séparés par des virgules, ex. : van, minibus, bus"
+                  />
+                  <Field
+                    label="Rayon de recherche chauffeur"
+                    suffix="km"
+                    value={draft.longRangeRadiusKm}
+                    onChange={(v) => setField({ longRangeRadiusKm: v })}
+                  />
+                  <Field
+                    label="Tranche d’approche"
+                    suffix="km"
+                    value={draft.approachTrancheKm}
+                    onChange={(v) => setField({ approachTrancheKm: v })}
+                    hint="Distance chauffeur → départ par tranche."
+                  />
+                  <Field
+                    label="Supplément par tranche atteinte"
+                    suffix="TND"
+                    value={draft.approachTrancheTnd}
+                    onChange={(v) => setField({ approachTrancheTnd: v })}
+                    hint="Ajouté au prix total, sans coefficient véhicule."
+                  />
+                </div>
+              </div>
+
+              <Field
+                label="Distance aller minimale facturée (hors taxi)"
+                suffix="km"
+                value={draft.minNonTaxiKm}
+                onChange={(v) => setField({ minNonTaxiKm: v })}
+                hint="En dessous, la course est facturée sur cette distance et la réservation est bloquée sur le site."
+              />
             </div>
 
             <div className="space-y-4">
@@ -336,6 +404,52 @@ export const AdminPricing: React.FC = () => {
                   (dinar supérieur sur le site, multiple de 5 dans l’application) et multiplié selon le type de véhicule.
                 </p>
               </div>
+
+              {validation.config && (
+                <div>
+                  <h4 className="mb-2 text-sm font-semibold text-gray-900">Aperçu par type de véhicule</h4>
+                  <div className="overflow-x-auto rounded-lg border border-gray-200">
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 text-left text-xs text-gray-600">
+                        <tr>
+                          <th className="px-3 py-2 font-medium">Distance</th>
+                          {previewVehicleTypes(validation.config).map((type) => (
+                            <th key={type} className="px-3 py-2 text-right font-medium">
+                              {VEHICLE_TYPE_LABELS[type] ?? type}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {VEHICLE_PREVIEW_DISTANCES_KM.map((km) => (
+                          <tr key={km} className="border-t border-gray-100">
+                            <td className="whitespace-nowrap px-3 py-2 text-gray-800">{km} km</td>
+                            {previewVehicleTypes(validation.config!).map((type) => {
+                              const next = previewVehiclePrice(validation.config!, type, km);
+                              const diff = active ? next - previewVehiclePrice(active.config, type, km) : 0;
+                              return (
+                                <td key={type} className="whitespace-nowrap px-3 py-2 text-right font-semibold text-gray-900">
+                                  {next}
+                                  {Math.abs(diff) >= 0.5 && (
+                                    <span className={`ml-1 text-xs font-medium ${diff < 0 ? 'text-success-700' : 'text-danger-700'}`}>
+                                      {diff > 0 ? '+' : ''}
+                                      {diff}
+                                    </span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">
+                    Prix client en TND (aller simple, chauffeur proche, hors suppléments nuit / week-end), arrondi au dinar supérieur.
+                    Hors taxi, la distance minimale facturée s’applique. L’écart affiché est celui par rapport à la version active.
+                  </p>
+                </div>
+              )}
 
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-gray-700">Note (facultative)</span>
