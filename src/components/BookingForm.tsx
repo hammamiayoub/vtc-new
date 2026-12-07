@@ -34,7 +34,7 @@ import {
   getVehicleMultiplier,
   getBillableOneWayDistanceKm,
   getProgressivePriceBreakdown,
-  SHORT_TRIP_NON_TAXI_WARNING_KM,
+  getMinNonTaxiOneWayDistanceKm,
   getCityCoordinates,
   Coordinates,
   PriceSurcharges
@@ -94,6 +94,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   initialQuote = null,
 }) => {
   const pricingGridVersion = usePricingGridVersion(); // recalcule le prix quand la grille de la base change
+  /** Distance aller minimale (hors taxi) de la grille active ; relue à chaque rendu. */
+  const SHORT_TRIP_NON_TAXI_WARNING_KM = getMinNonTaxiOneWayDistanceKm();
   const { locale } = useLocale();
   const en = locale === 'en';
   const tx = (message?: string | null) => translateSignupMessage(message ?? undefined, locale) ?? '';

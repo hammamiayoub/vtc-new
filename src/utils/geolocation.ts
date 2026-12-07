@@ -3,8 +3,12 @@ import {
   calculateProgressiveDistancePrice,
   computeLongRangeApproachSurchargeTnd,
   getIndicativePricePerKm,
+  getMinNonTaxiOneWayKm,
   getRideSupplementPercents,
+  getVehicleMultiplier,
 } from './ridePricing';
+
+export { getVehicleMultiplier };
 
 export {
   calculateProgressiveDistancePrice,
@@ -90,15 +94,16 @@ export const calculateProgressivePrice = (
   driverToPickupKm?: number,
 ): number => calculateProgressiveDistancePrice(distanceKm, driverToPickupKm);
 
-/** Distance minimale facturable (aller simple) pour les véhicules autres que taxi. */
-export const MIN_NON_TAXI_ONE_WAY_KM = 20;
-
-/** Seuil en dessous duquel un trajet non-taxi est considéré comme trop court (message + blocage réservation). */
-export const SHORT_TRIP_NON_TAXI_WARNING_KM = 20;
+/**
+ * Distance minimale facturable (aller simple) pour les véhicules autres que taxi.
+ * Aussi le seuil en dessous duquel un trajet non-taxi est considéré comme trop court (message + blocage
+ * réservation). Valeur de la grille active (administration), 20 km par défaut.
+ */
+export const getMinNonTaxiOneWayDistanceKm = (): number => getMinNonTaxiOneWayKm();
 
 /**
  * Distance aller utilisée pour la tarification : pas de plancher pour le taxi,
- * sinon au minimum {@link MIN_NON_TAXI_ONE_WAY_KM} km.
+ * sinon au minimum {@link getMinNonTaxiOneWayDistanceKm} km.
  */
 export const getBillableOneWayDistanceKm = (
   actualOneWayKm: number,
@@ -107,33 +112,7 @@ export const getBillableOneWayDistanceKm = (
   if (vehicleType === 'taxi') {
     return actualOneWayKm;
   }
-  return Math.max(actualOneWayKm, MIN_NON_TAXI_ONE_WAY_KM);
-};
-
-// Fonction pour obtenir le multiplicateur selon le type de véhicule
-export const getVehicleMultiplier = (vehicleType?: string): number => {
-  switch (vehicleType) {
-    case 'sedan':
-      return 1.0;
-    case 'pickup':
-      return 1.25;
-    case 'suv':
-      return 1.0;
-    case 'van':
-      return 1.875; // +25 % vs base 1,5
-    case 'minibus':
-      return 3.125; // +25 % vs base 2,5
-    case 'bus':
-      return 4.375; // +25 % vs base 3,5
-    case 'truck':
-      return 1.5;
-    case 'utility':
-      return 1.25;
-    case 'taxi':
-      return 1.0;
-    default:
-      return 1.0; // Tarif par défaut pour les types non reconnus
-  }
+  return Math.max(actualOneWayKm, getMinNonTaxiOneWayKm());
 };
 
 // Interface pour les suppléments de prix

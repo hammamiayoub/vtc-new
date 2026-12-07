@@ -4,6 +4,7 @@ import { Button } from './ui/Button';
 import { supabase } from '../lib/supabase';
 import { useLocale } from '../i18n/locale';
 import { translateSignupMessage } from '../i18n/signupErrors';
+import { CAPTCHA_REQUIRED_MESSAGE, useTurnstile } from './TurnstileCaptcha';
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -22,11 +23,16 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const captcha = useTurnstile();
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captcha.missing) {
+      setError(CAPTCHA_REQUIRED_MESSAGE);
+      return;
+    }
     setIsSubmitting(true);
     setError('');
 
@@ -67,7 +73,8 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
         
         // Essayer de réinitialiser directement - si l'email n'existe pas, Supabase retournera une erreur
         const { error: directResetError } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}?type=${userType}#type=recovery`
+          redirectTo: `${window.location.origin}?type=${userType}#type=recovery`,
+          captchaToken: captcha.token,
         });
 
         if (directResetError) {
@@ -91,7 +98,8 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
 
       // Utiliser directement supabase.auth.resetPasswordForEmail
       const { error: authResetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}?type=${userType}#type=recovery`
+        redirectTo: `${window.location.origin}?type=${userType}#type=recovery`,
+        captchaToken: captcha.token,
       });
 
       if (authResetError) {
@@ -106,6 +114,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
       console.error('Erreur:', error);
       setError('Une erreur inattendue est survenue.');
     } finally {
+      captcha.reset(); // un jeton ne sert qu'une fois
       setIsSubmitting(false);
     }
   };
@@ -185,6 +194,8 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                     <p className="text-sm text-danger-600">{translateSignupMessage(error, locale)}</p>
                   </div>
                 )}
+
+                {captcha.widget}
 
                 <Button
                   type="submit"

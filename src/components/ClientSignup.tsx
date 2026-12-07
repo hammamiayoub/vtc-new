@@ -18,6 +18,7 @@ import { BookingSteps } from './ui/BookingSteps';
 import { TrustSignals } from './TrustSignals';
 import { useLocale } from '../i18n/locale';
 import { translateSignupMessage } from '../i18n/signupErrors';
+import { CAPTCHA_REQUIRED_MESSAGE, useTurnstile } from './TurnstileCaptcha';
 
 interface ClientSignupProps {
   onBack: () => void;
@@ -32,6 +33,7 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const captcha = useTurnstile();
   const {
     register,
     handleSubmit,
@@ -64,6 +66,10 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
   }, [watchCountry, setValue]);
 
   const onSubmit = async (data: ClientSignupFormData) => {
+    if (captcha.missing) {
+      setError(CAPTCHA_REQUIRED_MESSAGE);
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     // Normalisation du numéro avant envoi (sécurité si onBlur n'a pas encore été déclenché)
@@ -91,6 +97,7 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
         email: data.email,
         password: data.password,
         options: {
+          captchaToken: captcha.token,
           emailRedirectTo: `${window.location.origin}/client-login?account=confirmed`,
           data: {
             first_name: data.firstName,
@@ -99,6 +106,7 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
           },
         },
       });
+      captcha.reset(); // un jeton ne sert qu'une fois
 
       if (authError) {
         console.error("Erreur lors de l'inscription:", authError);
@@ -450,6 +458,8 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
                   <p className="mt-2 text-sm text-danger-600">{te(errors.confirmPassword.message)}</p>
                 )}
               </div>
+
+              {captcha.widget}
 
               <Button
                 type="submit"

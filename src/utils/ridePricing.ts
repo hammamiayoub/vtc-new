@@ -8,37 +8,82 @@ export const DRIVER_PICKUP_FARE_TIERS: Array<{ upToKm: number; fareTnd: number; 
   { upToKm: Infinity, fareTnd: 15, label: '50 km+' },
 ];
 
-/** Van, minibus et bus : visibles jusqu'à 150 km, avec un supplément fixe par tranche de 50 km atteinte. */
-export const LONG_RANGE_VEHICLE_TYPES = ['van', 'minibus', 'bus'] as const;
-export const LONG_RANGE_SEARCH_RADIUS_KM = 150;
-export const LONG_RANGE_APPROACH_TRANCHE_KM = 50;
-export const LONG_RANGE_APPROACH_TRANCHE_TND = 30;
+/** Coefficients véhicule embarqués (repli) ; surchargés clé par clé par la grille de la base (vehicle_multipliers). */
+export const DEFAULT_VEHICLE_MULTIPLIERS: Readonly<Record<string, number>> = {
+  sedan: 1.0,
+  taxi: 1.0,
+  suv: 1.0,
+  pickup: 1.25,
+  van: 1.875, // +25 % vs base 1,5
+  minibus: 3.125, // +25 % vs base 2,5
+  bus: 4.375, // +25 % vs base 3,5
+  truck: 1.5,
+  utility: 1.25,
+  limousine: 2.5,
+};
+
+export interface LongRangeConfig {
+  vehicleTypes: string[];
+  searchRadiusKm: number;
+  approachTrancheKm: number;
+  approachTrancheTnd: number;
+}
+
+/** Van, minibus et bus : visibles jusqu'à 150 km, avec un supplément fixe par tranche de 50 km atteinte (repli). */
+export const DEFAULT_LONG_RANGE: Readonly<LongRangeConfig> = {
+  vehicleTypes: ['van', 'minibus', 'bus'],
+  searchRadiusKm: 150,
+  approachTrancheKm: 50,
+  approachTrancheTnd: 30,
+};
+
+/** Distance aller minimale facturée pour les véhicules autres que taxi (repli). */
+export const DEFAULT_MIN_NON_TAXI_ONE_WAY_KM = 20;
+
+let vehicleMultipliers: Record<string, number> = { ...DEFAULT_VEHICLE_MULTIPLIERS };
+let longRange: LongRangeConfig = { ...DEFAULT_LONG_RANGE, vehicleTypes: [...DEFAULT_LONG_RANGE.vehicleTypes] };
+let minNonTaxiOneWayKm = DEFAULT_MIN_NON_TAXI_ONE_WAY_KM;
+
+export function getVehicleMultipliers(): Readonly<Record<string, number>> {
+  return vehicleMultipliers;
+}
+
+export function getVehicleMultiplier(vehicleType?: string | null): number {
+  if (!vehicleType) return 1.0;
+  return vehicleMultipliers[vehicleType] ?? 1.0;
+}
+
+export function getLongRangeConfig(): Readonly<LongRangeConfig> {
+  return longRange;
+}
+
+export function getMinNonTaxiOneWayKm(): number {
+  return minNonTaxiOneWayKm;
+}
 
 export function isLongRangeVehicleType(vehicleType?: string | null): boolean {
-  return (
-    vehicleType != null
-    && (LONG_RANGE_VEHICLE_TYPES as readonly string[]).includes(vehicleType)
-  );
+  return vehicleType != null && longRange.vehicleTypes.includes(vehicleType);
 }
 
 /**
- * Supplément ajouté au prix total, sans coefficient véhicule.
- * 0 TND sous 50 km, 30 TND dès 50 km, 60 TND dès 100 km, 90 TND à 150 km.
+ * Supplément ajouté au prix total, sans coefficient véhicule : une tranche (30 TND par défaut) par tranche
+ * de 50 km atteinte entre le chauffeur et le départ (0 sous 50 km, 30 dès 50 km, 60 dès 100 km…).
  */
 export function computeLongRangeApproachSurchargeTnd(
   driverToPickupKm: number | undefined,
   vehicleType?: string | null,
 ): number {
   if (!isLongRangeVehicleType(vehicleType)) return 0;
+  const { approachTrancheKm, approachTrancheTnd } = longRange;
   if (
     driverToPickupKm == null
     || !Number.isFinite(driverToPickupKm)
-    || driverToPickupKm < LONG_RANGE_APPROACH_TRANCHE_KM
+    || driverToPickupKm < approachTrancheKm
   ) {
     return 0;
   }
-  const tranches = Math.floor(driverToPickupKm / LONG_RANGE_APPROACH_TRANCHE_KM);
-  return tranches * LONG_RANGE_APPROACH_TRANCHE_TND;
+  const tranches = Math.floor(driverToPickupKm / approachTrancheKm);
+  return tranches * approachTrancheTnd;
 }
 
 /**
@@ -83,6 +128,10 @@ export interface RidePricingGrid {
   nightSupplementPercent?: number;
   weekendSupplementPercent?: number;
   maxSupplementPercent?: number;
+  /** Absents des versions antérieures : on garde alors les valeurs embarquées pour chaque clé manquante. */
+  vehicleMultipliers?: Record<string, number>;
+  longRange?: LongRangeConfig;
+  minNonTaxiOneWayKm?: number;
 }
 
 let rideNightSupplementPercent = 15;
@@ -120,6 +169,13 @@ export function applyRidePricingGrid(grid: RidePricingGrid): void {
   if (grid.nightSupplementPercent !== undefined) rideNightSupplementPercent = grid.nightSupplementPercent;
   if (grid.weekendSupplementPercent !== undefined) rideWeekendSupplementPercent = grid.weekendSupplementPercent;
   if (grid.maxSupplementPercent !== undefined) rideMaxSupplementPercent = grid.maxSupplementPercent;
+
+  // Toujours repartir des valeurs embarquées : une grille sans ces clés ne doit pas hériter de la précédente.
+  vehicleMultipliers = { ...DEFAULT_VEHICLE_MULTIPLIERS, ...(grid.vehicleMultipliers ?? {}) };
+  longRange = grid.longRange
+    ? { ...grid.longRange, vehicleTypes: [...grid.longRange.vehicleTypes] }
+    : { ...DEFAULT_LONG_RANGE, vehicleTypes: [...DEFAULT_LONG_RANGE.vehicleTypes] };
+  minNonTaxiOneWayKm = grid.minNonTaxiOneWayKm ?? DEFAULT_MIN_NON_TAXI_ONE_WAY_KM;
 
   DRIVER_PICKUP_FARE_TIERS.length = 0;
   grid.pickupTiers.forEach((t, i) => {

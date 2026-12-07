@@ -1,5 +1,5 @@
 import { calculateDistance, getCityCoordinates, type Coordinates } from './geolocation';
-import { isLongRangeVehicleType, LONG_RANGE_SEARCH_RADIUS_KM } from './ridePricing';
+import { getLongRangeConfig, isLongRangeVehicleType } from './ridePricing';
 import { googleMapsLoader } from './googleMapsLoader';
 import { supabase } from '../lib/supabase';
 
@@ -21,7 +21,7 @@ const geocodeCache = new Map<string, Coordinates | null>();
 
 export function searchRadiusKmForVehicleType(vehicleType?: string | null): number {
   return isLongRangeVehicleType(vehicleType)
-    ? LONG_RANGE_SEARCH_RADIUS_KM
+    ? getLongRangeConfig().searchRadiusKm
     : DRIVER_SEARCH_RADIUS_KM;
 }
 

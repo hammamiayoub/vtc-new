@@ -42,6 +42,29 @@ export function parsePricingConfig(raw: unknown): RidePricingGrid | null {
     if (!isNum(c.default_pickup_fare_tnd) || !isNum(c.minimum_price_tnd)) return null;
     const optional = (v: unknown): number | undefined => (isNum(v) ? v : undefined);
 
+    // Clés étendues (optionnelles) : une valeur invalide est ignorée, la valeur embarquée s'applique.
+    let vehicleMultipliers: Record<string, number> | undefined;
+    if (c.vehicle_multipliers && typeof c.vehicle_multipliers === 'object' && !Array.isArray(c.vehicle_multipliers)) {
+      vehicleMultipliers = {};
+      for (const [type, value] of Object.entries(c.vehicle_multipliers as Record<string, unknown>)) {
+        if (typeof value === 'number' && Number.isFinite(value) && value > 0) vehicleMultipliers[type] = value;
+      }
+    }
+    let longRange: RidePricingGrid['longRange'];
+    const lr = c.long_range as Record<string, unknown> | undefined;
+    if (
+      lr && Array.isArray(lr.vehicle_types) && lr.vehicle_types.every((t) => typeof t === 'string')
+      && isNum(lr.search_radius_km) && isNum(lr.approach_tranche_km) && lr.approach_tranche_km > 0
+      && isNum(lr.approach_tranche_tnd)
+    ) {
+      longRange = {
+        vehicleTypes: lr.vehicle_types as string[],
+        searchRadiusKm: lr.search_radius_km,
+        approachTrancheKm: lr.approach_tranche_km,
+        approachTrancheTnd: lr.approach_tranche_tnd,
+      };
+    }
+
     return {
       version: r.version,
       defaultPickupFareTnd: c.default_pickup_fare_tnd,
@@ -51,6 +74,9 @@ export function parsePricingConfig(raw: unknown): RidePricingGrid | null {
       nightSupplementPercent: optional(c.night_supplement_percent),
       weekendSupplementPercent: optional(c.weekend_supplement_percent),
       maxSupplementPercent: optional(c.max_supplement_percent),
+      vehicleMultipliers,
+      longRange,
+      minNonTaxiOneWayKm: optional(c.min_non_taxi_one_way_km),
     };
   } catch {
     return null;

@@ -11,6 +11,7 @@ import { TrustSignals } from './TrustSignals';
 import { useLocale } from '../i18n/locale';
 import { translateSignupMessage } from '../i18n/signupErrors';
 import { cn } from '../utils/cn';
+import { CAPTCHA_REQUIRED_MESSAGE, useTurnstile } from './TurnstileCaptcha';
 
 export type LoginRole = 'client' | 'driver';
 
@@ -45,6 +46,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [error, setError] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const pendingQuote = isClient && hasPendingQuote();
+  const captcha = useTurnstile();
 
   const changeRole = (next: LoginRole) => {
     if (next === role) return;
@@ -54,6 +56,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captcha.missing) {
+      setError(CAPTCHA_REQUIRED_MESSAGE);
+      return;
+    }
     setIsSubmitting(true);
     setError('');
 
@@ -61,6 +67,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
+        options: { captchaToken: captcha.token },
       });
 
       if (authError) {
@@ -113,6 +120,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       console.error('Erreur lors de la connexion:', err);
       setError('Une erreur est survenue lors de la connexion');
     } finally {
+      captcha.reset(); // un jeton ne sert qu'une fois
       setIsSubmitting(false);
     }
   };
@@ -258,6 +266,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <p className="text-sm text-danger-600">{translateSignupMessage(error, locale)}</p>
                 </div>
               )}
+
+              {captcha.widget}
 
               <Button
                 type="submit"

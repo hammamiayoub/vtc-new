@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Button } from './ui/Button';
 import { supabase } from '../lib/supabase';
+import { CAPTCHA_REQUIRED_MESSAGE, useTurnstile } from './TurnstileCaptcha';
 
 interface LoginPageProps {
   onBack: () => void;
@@ -15,16 +16,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBack, onSignup, onLoginS
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const captcha = useTurnstile();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captcha.missing) {
+      setError(CAPTCHA_REQUIRED_MESSAGE);
+      return;
+    }
     setIsSubmitting(true);
     setError('');
-    
+
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
+        options: { captchaToken: captcha.token },
       });
 
       if (authError) {
@@ -39,6 +46,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBack, onSignup, onLoginS
       console.error('Erreur lors de la connexion:', error);
       setError('Une erreur est survenue lors de la connexion');
     } finally {
+      captcha.reset(); // un jeton ne sert qu'une fois
       setIsSubmitting(false);
     }
   };
@@ -122,6 +130,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onBack, onSignup, onLoginS
                 <p className="text-sm text-danger-600">{error}</p>
               </div>
             )}
+
+            {captcha.widget}
 
             <Button
               type="submit"

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, Shield, KeyRound } from 'lucide-react';
 import { Button } from './ui/Button';
 import { supabase } from '../lib/supabase';
+import { CAPTCHA_REQUIRED_MESSAGE, useTurnstile } from './TurnstileCaptcha';
 
 interface AdminLoginProps {
   onBack: () => void;
@@ -22,6 +23,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onBack, onLoginSuccess }
   const [qrCode, setQrCode] = useState('');
   const [secret, setSecret] = useState('');
   const [mfaRequired, setMfaRequired] = useState(false);
+  const captcha = useTurnstile();
 
   const finishLogin = async (userId: string) => {
     const { data: adminData, error: adminError } = await supabase
@@ -94,6 +96,10 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onBack, onLoginSuccess }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captcha.missing) {
+      setError(CAPTCHA_REQUIRED_MESSAGE);
+      return;
+    }
     setIsSubmitting(true);
     setError('');
 
@@ -101,6 +107,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onBack, onLoginSuccess }
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
+        options: { captchaToken: captcha.token },
       });
 
       if (authError) {
@@ -137,6 +144,14 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onBack, onLoginSuccess }
         }
         setMfaRequired(!!status.mfa_required);
 
+        // Exigence MFA désactivée en base (admin_security_settings.mfa_required = false, ex. staging) : la base
+        // accepte une session sans code, on n'impose donc ni vérification ni enrôlement TOTP.
+        // Avec l'exigence activée (production), le parcours ci-dessous est inchangé.
+        if (!status.mfa_required) {
+          await finishLogin(data.user.id);
+          return;
+        }
+
         const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal?.currentLevel === 'aal2') {
           await finishLogin(data.user.id);
@@ -159,6 +174,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onBack, onLoginSuccess }
       console.error('Erreur lors de la connexion admin:', err);
       setError('Une erreur est survenue lors de la connexion');
     } finally {
+      captcha.reset(); // un jeton ne sert qu'une fois
       setIsSubmitting(false);
     }
   };
@@ -339,6 +355,8 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onBack, onLoginSuccess }
                 Se souvenir de moi
               </label>
             </div>
+
+            {captcha.widget}
 
             <Button
               type="submit"

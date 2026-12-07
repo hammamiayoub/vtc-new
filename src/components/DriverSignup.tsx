@@ -18,6 +18,7 @@ import { supabase } from '../lib/supabase';
 import { TrustSignals } from './TrustSignals';
 import { useLocale } from '../i18n/locale';
 import { translateSignupMessage } from '../i18n/signupErrors';
+import { CAPTCHA_REQUIRED_MESSAGE, useTurnstile } from './TurnstileCaptcha';
 
 interface DriverSignupProps {
   onBack: () => void;
@@ -44,6 +45,7 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [registeredActivityType, setRegisteredActivityType] = useState<DriverSignupActivity>(initialActivityType);
   const [error, setError] = useState<string | null>(null);
+  const captcha = useTurnstile();
   const {
     register,
     handleSubmit,
@@ -79,6 +81,10 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
   }, [watchCountry, setValue]);
 
   const onSubmit = async (data: DriverSignupFormData) => {
+    if (captcha.missing) {
+      setError(CAPTCHA_REQUIRED_MESSAGE);
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     data.phone = normalizePhone(data.phone, data.country);
@@ -105,6 +111,7 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
         email: data.email,
         password: data.password,
         options: {
+          captchaToken: captcha.token,
           // Rediriger vers l'application après confirmation
           emailRedirectTo: `${window.location.origin}/driver-login?account=confirmed`,
           data: {
@@ -114,6 +121,7 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
           }
         }
       });
+      captcha.reset(); // un jeton ne sert qu'une fois
 
       console.log('📧 Réponse Supabase Auth:', { authData, authError });
 
@@ -566,6 +574,8 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
                 </li>
               </ul>
             </div>
+
+              {captcha.widget}
 
               <Button
                 type="submit"
