@@ -32,7 +32,7 @@ export default {
           DEFAULT: '#ffffff',
           page: '#faf8f4',
           // Bande de section plus sombre, en alternance avec le fond de page.
-          band: '#eee8dd',
+          band: '#faf8f4',
           muted: '#f3efe8',
           border: '#e7e2d9',
         },

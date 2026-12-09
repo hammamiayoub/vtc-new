@@ -39,7 +39,7 @@ export const VtcTunisiePage: React.FC<VtcTunisiePageProps> = ({ onClientLogin })
   return (
     <div className="min-h-screen bg-white">
       {/* Hero SEO */}
-      <section className="bg-gray-50 border-b border-gray-100">
+      <section className="bg-surface-band border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
           <div className="max-w-4xl">
             <p className="text-sm font-medium text-gray-500 mb-3">
@@ -126,7 +126,7 @@ export const VtcTunisiePage: React.FC<VtcTunisiePageProps> = ({ onClientLogin })
       </RevealSection>
 
       {/* Transfert aéroport */}
-      <RevealSection id="transfert-aeroport-tunisie" className="py-16 md:py-20 bg-gray-50 border-y border-gray-100">
+      <RevealSection id="transfert-aeroport-tunisie" className="py-16 md:py-20 bg-surface-band border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 justify-center mb-4">
             <Plane className="text-gray-700" size={28} />
@@ -257,7 +257,7 @@ export const VtcTunisiePage: React.FC<VtcTunisiePageProps> = ({ onClientLogin })
       </RevealSection>
 
       {/* FAQ visible (rich snippets) */}
-      <RevealSection id="faq-vtc" className="py-16 md:py-20 bg-gray-50 border-t border-gray-100">
+      <RevealSection id="faq-vtc" className="py-16 md:py-20 bg-surface-band border-t border-gray-100">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-semibold text-gray-900 mb-8 text-center">
             {en ? 'Frequently asked questions — private driver' : 'Questions fréquentes — VTC & chauffeur privé'}

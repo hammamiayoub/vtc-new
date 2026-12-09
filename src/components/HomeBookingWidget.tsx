@@ -44,7 +44,7 @@ function defaultScheduledValue(): string {
 }
 
 const addressInputClass =
-  'w-full pl-10 pr-4 h-14 rounded-xl bg-surface-muted border border-transparent focus:bg-white focus:ring-2 focus:ring-gray-900 focus:border-gray-900 disabled:bg-gray-100 disabled:cursor-not-allowed text-base';
+  'w-full pl-10 pr-4 h-14 rounded-xl bg-white border border-surface-border focus:bg-white focus:ring-2 focus:ring-gray-900 focus:border-gray-900 disabled:bg-gray-100 disabled:cursor-not-allowed text-base';
 
 export const HomeBookingWidget: React.FC<HomeBookingWidgetProps> = ({
   onClientLogin,
@@ -290,7 +290,7 @@ export const HomeBookingWidget: React.FC<HomeBookingWidgetProps> = ({
     );
 
   return (
-    <div className="uber-card rounded-card shadow-card p-6 sm:p-8">
+    <div className="uber-card rounded-card bg-surface-page shadow-card p-6 sm:p-8">
       <h2 className="text-heading-md text-gray-900">{en ? 'Where to?' : 'Où allez-vous ?'}</h2>
       {pickupHighlighted && (
         <p className="text-sm text-gray-600 mb-3" role="status">
@@ -391,7 +391,7 @@ export const HomeBookingWidget: React.FC<HomeBookingWidgetProps> = ({
                   setScheduledAt(e.target.value);
                   setError(null);
                 }}
-                className="w-full px-4 h-14 rounded-xl bg-surface-muted border border-transparent focus:bg-white focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 text-base"
+                className="w-full px-4 h-14 rounded-xl bg-white border border-surface-border focus:bg-white focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 text-base"
               />
             </div>
           )}

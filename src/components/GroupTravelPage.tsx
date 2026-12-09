@@ -106,7 +106,7 @@ export const GroupTravelPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      <section className="py-16 md:py-24 bg-gray-50 border-b border-gray-100">
+      <section className="py-16 md:py-24 bg-surface-band border-b border-gray-100">
         <div className="page-container">
           <div className="max-w-4xl mx-auto text-center">
             <span className="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-800 rounded-full text-sm font-medium mb-6">
@@ -185,7 +185,7 @@ export const GroupTravelPage: React.FC = () => {
         </div>
       </RevealSection>
 
-      <RevealSection className="py-16 md:py-20 bg-gray-50" aria-labelledby="group-vehicles-heading">
+      <RevealSection className="py-16 md:py-20 bg-surface-band" aria-labelledby="group-vehicles-heading">
         <div className="page-container">
           <div className="text-center mb-12 max-w-3xl mx-auto">
             <h2 id="group-vehicles-heading" className="text-3xl md:text-4xl font-semibold text-gray-900 mb-4">
@@ -240,7 +240,7 @@ export const GroupTravelPage: React.FC = () => {
         </div>
       </RevealSection>
 
-      <RevealSection className="py-16 md:py-20 bg-gray-50">
+      <RevealSection className="py-16 md:py-20 bg-surface-band">
         <div className="page-container">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl md:text-4xl font-semibold text-gray-900 mb-4">

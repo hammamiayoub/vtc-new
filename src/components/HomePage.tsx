@@ -70,7 +70,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const faqItems = en ? vtcSeoFaqItemsEn : vtcSeoFaqItems;
 
   return (
-    <div className="min-h-screen bg-surface-page">
+    <div className="min-h-screen bg-white">
       <AppDownloadModal isOpen={appDownloadPrompt.isOpen} onClose={appDownloadPrompt.close} />
       <main>
         {/* Hero : le formulaire de réservation est l'objet principal de l'écran */}
@@ -80,16 +80,28 @@ export const HomePage: React.FC<HomePageProps> = ({
                 le formulaire occupe la colonne de droite, aligné en haut avec le titre. */}
             <div className="grid gap-10 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8">
               <div className="lg:col-start-1 lg:row-start-1">
-                <h1 className="text-display-md sm:text-display-lg xl:text-display-xl text-gray-900 mb-6 [text-wrap:balance]">
+                <h1 className="text-display-md sm:text-display-lg xl:text-display-xl font-semibold tracking-tight text-gray-950 mb-6 [text-wrap:balance]">
                   {en
                     ? 'Go wherever you want with TuniDrive'
                     : 'Allez où vous voulez avec TuniDrive'}
                 </h1>
-                <p className="text-body-lg text-gray-600 max-w-xl">
+                <p className="text-body-lg text-gray-600 max-w-xl mb-8">
                   {en
                     ? 'The price is shown before you book. Vans and buses for groups, and parcel transport between Europe and Tunisia.'
                     : 'Le prix est affiché avant de réserver. Vans et bus pour les groupes, et transport de colis entre l’Europe et la Tunisie.'}
                 </p>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <Button size="md" className="rounded-full" onClick={focusHomeBookingForm}>
+                    {en ? 'Book a ride' : 'Réserver une course'}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={onGetStarted}
+                    className="focus-ring inline-flex h-12 items-center justify-center rounded-full bg-gray-200 px-6 text-base font-medium text-gray-950 hover:bg-gray-300 transition-colors"
+                  >
+                    {en ? 'Earn with TuniDrive' : 'Générez des revenus avec TuniDrive'}
+                  </button>
+                </div>
               </div>
 
               <div
@@ -104,24 +116,6 @@ export const HomePage: React.FC<HomePageProps> = ({
 
               <div className="lg:col-start-1 lg:row-start-2 lg:self-start max-w-xl">
                 <TrustSignals variant="grid" limit={4} className="border-t border-surface-border pt-6 gap-x-6" />
-                <p className="mt-6 text-body-sm text-gray-600">
-                  {en ? 'Are you a driver?' : 'Vous êtes chauffeur ?'}{' '}
-                  <button
-                    type="button"
-                    onClick={onGetStarted}
-                    className="focus-ring rounded-md font-medium text-gray-900 underline underline-offset-4 hover:text-gray-600"
-                  >
-                    {en ? 'Drive with TuniDrive' : 'Devenir chauffeur'}
-                  </button>
-                  <span aria-hidden="true"> · </span>
-                  <button
-                    type="button"
-                    onClick={onDriverLogin}
-                    className="focus-ring rounded-md font-medium text-gray-900 hover:underline underline-offset-4"
-                  >
-                    {en ? 'Log in' : 'Se connecter'}
-                  </button>
-                </p>
               </div>
             </div>
           </div>
@@ -389,7 +383,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* Chauffeurs et transporteurs : le seul bloc de la page qui s'adresse aux professionnels */}
         <RevealSection id="chauffeurs" className="scroll-mt-20 py-20 md:py-24">
           <div className="page-container">
-            <div className="rounded-3xl bg-brand p-6 sm:p-12 text-white">
+            <div className="rounded-3xl bg-gray-950 p-6 sm:p-12 text-white">
               <div className="max-w-2xl mb-10">
                 <p className="text-sm font-medium text-white/60 mb-3">
                   {en ? 'Drivers and carriers' : 'Chauffeurs et transporteurs'}

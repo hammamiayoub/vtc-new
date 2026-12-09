@@ -17,7 +17,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           'focus-ring active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100',
           'motion-reduce:transition-none motion-reduce:active:scale-100',
           {
-            'bg-brand text-white hover:bg-brand-hover focus:ring-brand disabled:bg-gray-300':
+            'bg-gray-950 text-white hover:bg-gray-800 focus:ring-brand disabled:bg-gray-300':
               variant === 'primary',
             'bg-gray-700 text-white hover:bg-gray-800 focus:ring-gray-500 disabled:bg-gray-300': 
               variant === 'secondary',
