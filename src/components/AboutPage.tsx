@@ -90,7 +90,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onClientLogin, onClientSig
   return (
     <div className="min-h-screen bg-white">
       <main>
-        <section className="bg-surface-muted border-b border-surface-border">
+        <section className="bg-surface-band border-b border-surface-border">
           <div className="page-container py-14 md:py-20">
             <div className="max-w-3xl">
               <p className="text-sm font-semibold text-gray-500 mb-3">
@@ -149,7 +149,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onClientLogin, onClientSig
           </div>
         </RevealSection>
 
-        <RevealSection className="py-16 bg-surface-muted">
+        <RevealSection className="py-16 bg-surface-band">
           <div className="page-container">
             <h2 className="page-heading mb-4">{en ? 'Book a private ride (riders)' : 'Réserver une course VTC (clients)'}</h2>
             <p className="page-subheading max-w-3xl mb-10">
@@ -217,7 +217,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onClientLogin, onClientSig
           </div>
         </RevealSection>
 
-        <RevealSection className="py-16 bg-surface-muted">
+        <RevealSection className="py-16 bg-surface-band">
           <div className="page-container">
             <div className="grid md:grid-cols-2 gap-10 items-start">
               <div>

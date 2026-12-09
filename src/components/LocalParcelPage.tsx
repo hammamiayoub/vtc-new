@@ -131,7 +131,7 @@ export const LocalParcelPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      <section className="py-16 md:py-24 bg-gray-50 border-b border-gray-100">
+      <section className="py-16 md:py-24 bg-surface-band border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-4xl mx-auto text-center">
             <span className="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-800 rounded-full text-sm font-medium mb-6">
@@ -222,7 +222,7 @@ export const LocalParcelPage: React.FC = () => {
         </div>
       </RevealSection>
 
-      <RevealSection className="py-16 md:py-20 bg-gray-50" aria-labelledby="local-parcel-goods-heading">
+      <RevealSection className="py-16 md:py-20 bg-surface-band" aria-labelledby="local-parcel-goods-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 id="local-parcel-goods-heading" className="text-3xl md:text-4xl font-semibold text-gray-900 mb-4">
@@ -284,7 +284,7 @@ export const LocalParcelPage: React.FC = () => {
         </div>
       </RevealSection>
 
-      <RevealSection className="py-16 md:py-20 bg-gray-50" aria-labelledby="local-parcel-zones-heading">
+      <RevealSection className="py-16 md:py-20 bg-surface-band" aria-labelledby="local-parcel-zones-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 id="local-parcel-zones-heading" className="text-3xl md:text-4xl font-semibold text-gray-900 mb-4">
@@ -370,7 +370,7 @@ export const LocalParcelPage: React.FC = () => {
         </div>
       </RevealSection>
 
-      <RevealSection className="py-16 md:py-20 bg-gray-50" aria-labelledby="local-parcel-faq-heading">
+      <RevealSection className="py-16 md:py-20 bg-surface-band" aria-labelledby="local-parcel-faq-heading">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 id="local-parcel-faq-heading" className="text-3xl md:text-4xl font-semibold text-gray-900 mb-4">

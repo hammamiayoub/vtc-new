@@ -45,7 +45,7 @@ const isLoginView = (view: HeaderProps['currentView']) =>
 const navLinkClass = (active: boolean) =>
   cn(
     'focus-ring rounded-full px-3 py-2 text-sm font-medium transition-colors',
-    active ? 'bg-white/10 text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'
+    active ? 'bg-gray-100 text-gray-950' : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100'
   );
 
 export const Header: React.FC<HeaderProps> = ({ currentView }) => {
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
   const moreActive = currentView === 'about' || currentView === 'blog';
 
   const mobileRowClass =
-    'focus-ring w-full flex items-center gap-4 px-4 min-h-[56px] text-left text-lg font-medium text-white hover:bg-white/10 rounded-xl transition-colors';
+    'focus-ring w-full flex items-center gap-4 px-4 min-h-[56px] text-left text-lg font-medium text-gray-950 hover:bg-gray-100 rounded-xl transition-colors';
 
   const mobileLinks = [
     { path: '/livraison-colis-tunisie', icon: Package, label: en ? 'Delivery in Tunisia' : 'Livraison en Tunisie' },
@@ -120,7 +120,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
   ];
 
   return (
-    <header className="bg-black border-b border-gray-800 sticky top-0 z-50">
+    <header className="sticky top-0 z-50 border-b border-surface-border bg-surface-page/90 backdrop-blur supports-[backdrop-filter]:bg-surface-page/80">
       <div className="page-container">
         <div className="flex justify-between items-center h-16 gap-4">
           <div className="flex items-center gap-6 min-w-0">
@@ -130,7 +130,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
               aria-label="TuniDrive"
               className="focus-ring rounded-md flex items-center min-w-0 hover:opacity-90 transition-opacity"
             >
-              <img src="/tunidrive-wordmark-header.png?v=3" alt="TuniDrive" width="720" height="130" className="h-7 sm:h-8 w-auto" />
+              <img src="/tunidrive-wordmark-dark.png?v=2" alt="TuniDrive" width="720" height="130" className="h-7 sm:h-8 w-auto" />
             </button>
 
             <nav className="hidden lg:flex items-center gap-1" aria-label={en ? 'Main' : 'Principale'}>
@@ -189,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
                 {isMoreOpen && (
                   <div
                     role="menu"
-                    className="absolute left-0 top-full mt-2 w-48 overflow-hidden rounded-xl bg-white py-1 shadow-overlay menu-pop"
+                    className="absolute left-0 top-full mt-2 w-48 overflow-hidden rounded-xl border border-surface-border bg-white py-1 shadow-overlay menu-pop"
                   >
                     <button
                       role="menuitem"
@@ -214,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            <LanguageSwitch />
+            <LanguageSwitch tone="light" />
 
             <button
               onClick={() => go('/login')}
@@ -227,14 +227,14 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
             <button
               onClick={() => go('/client-signup')}
               {...prefetchProps('/client-signup')}
-              className="focus-ring hidden lg:inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-gray-200 transition-colors"
+              className="focus-ring hidden lg:inline-flex items-center rounded-full bg-gray-950 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 transition-colors"
             >
               {en ? 'Sign up' : 'Inscription'}
             </button>
 
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="focus-ring touch-target lg:hidden flex items-center justify-center rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
+              className="focus-ring touch-target lg:hidden flex items-center justify-center rounded-full text-gray-900 hover:bg-gray-100 transition-colors flex-shrink-0"
               aria-label={isMobileMenuOpen ? (en ? 'Close menu' : 'Fermer le menu') : (en ? 'Open menu' : 'Ouvrir le menu')}
               aria-expanded={isMobileMenuOpen}
             >
@@ -245,11 +245,11 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
       </div>
 
       {isMobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-16 bottom-0 z-50 flex flex-col bg-black menu-pop">
+        <div className="lg:hidden fixed inset-x-0 top-16 bottom-0 z-50 flex flex-col bg-surface-page menu-pop">
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-1">
             <button
               onClick={goToBooking}
-              className="focus-ring w-full flex items-center justify-center gap-3 min-h-[56px] mb-3 rounded-full bg-white text-black text-lg font-semibold hover:bg-gray-200 transition-colors"
+              className="focus-ring w-full flex items-center justify-center gap-3 min-h-[56px] mb-3 rounded-full bg-gray-950 text-white text-lg font-semibold hover:bg-gray-800 transition-colors"
             >
               <MapPin size={20} aria-hidden="true" />
               {en ? 'Book a ride' : 'Réserver une course'}
@@ -262,31 +262,31 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
                 {...prefetchProps(path)}
                 className={mobileRowClass}
               >
-                <Icon size={22} className="text-gray-400" aria-hidden="true" />
+                <Icon size={22} className="text-gray-500" aria-hidden="true" />
                 <span className="flex-1">{label}</span>
-                <ChevronRight size={18} className="text-gray-600" aria-hidden="true" />
+                <ChevronRight size={18} className="text-gray-400" aria-hidden="true" />
               </button>
             ))}
           </div>
 
-          <div className="border-t border-gray-800 p-4 space-y-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="border-t border-surface-border p-4 space-y-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button
               onClick={() => go('/client-signup')}
-              className="focus-ring w-full min-h-[52px] rounded-full bg-white text-black text-base font-semibold hover:bg-gray-200 transition-colors"
+              className="focus-ring w-full min-h-[52px] rounded-full bg-gray-950 text-white text-base font-semibold hover:bg-gray-800 transition-colors"
             >
               {en ? 'Create an account' : 'Créer un compte'}
             </button>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => go('/login')}
-                className="focus-ring min-h-[52px] rounded-full border border-gray-600 text-white text-base font-semibold hover:bg-white/10 transition-colors"
+                className="focus-ring min-h-[52px] rounded-full border border-gray-300 text-gray-950 text-base font-semibold hover:bg-gray-100 transition-colors"
               >
                 {en ? 'Log in' : 'Connexion'}
               </button>
               <button
                 onClick={() => go('/driver-login')}
                 {...prefetchProps('/driver-login')}
-                className="focus-ring min-h-[52px] rounded-full border border-gray-600 text-white text-base font-semibold hover:bg-white/10 transition-colors"
+                className="focus-ring min-h-[52px] rounded-full border border-gray-300 text-gray-950 text-base font-semibold hover:bg-gray-100 transition-colors"
               >
                 {en ? 'Driver login' : 'Espace chauffeur'}
               </button>
