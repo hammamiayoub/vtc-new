@@ -120,7 +120,10 @@ export const Header: React.FC<HeaderProps> = ({ currentView }) => {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-surface-border bg-surface-page/90 backdrop-blur supports-[backdrop-filter]:bg-surface-page/80">
+    <header className="sticky top-0 z-50 border-b border-surface-border">
+      {/* Calque de fond séparé : un backdrop-filter sur le header ferait de lui le référentiel
+          du menu mobile en position fixed et le réduirait à la hauteur de la barre. */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-surface-page/90 backdrop-blur supports-[backdrop-filter]:bg-surface-page/80" />
       <div className="page-container">
         <div className="flex justify-between items-center h-16 gap-4">
           <div className="flex items-center gap-6 min-w-0">
