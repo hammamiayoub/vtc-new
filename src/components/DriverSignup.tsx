@@ -2,7 +2,7 @@ import { trackTikTok } from '../utils/analytics';
 import { checkEmailAvailable } from '../utils/emailAvailability';
 import { authBearer } from '../utils/edgeAuth';
 import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { User, Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle, Car, Package, Truck } from 'lucide-react';
@@ -10,7 +10,7 @@ import { Button } from './ui/Button';
 import { PasswordStrengthIndicator } from './PasswordStrengthIndicator';
 import { SignupCountryPhoneFields } from './ui/SignupCountryPhoneFields';
 import { CityInput } from './ui/CityInput';
-import { driverSignupSchema, normalizePhone } from '../utils/validation';
+import { driverSignupProfileSchema, driverSignupSchema, normalizePhone } from '../utils/validation';
 import { DriverSignupFormData, DriverSignupActivity } from '../types';
 import { DRIVER_ACTIVITY_SIGNUP_OPTIONS, signupActivityToDriverColumns } from '../utils/driverActivity';
 import type { SignupCountryCode } from '../utils/signupCountries';
@@ -31,6 +31,9 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
   const en = locale === 'en';
   const te = (message?: string) => translateSignupMessage(message, locale);
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  // `complete=1` : e-mail déjà vérifié par code, il ne manque que le profil.
+  const isProfileCompletion = searchParams.get('complete') === '1';
   const activityParam = searchParams.get('activity');
   // `?activity=transporteur` (anciens liens) = transport international
   const initialActivityType: DriverSignupActivity =
@@ -53,7 +56,9 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
     setValue,
     formState: { errors, isValid }
   } = useForm<DriverSignupFormData>({
-    resolver: zodResolver(driverSignupSchema),
+    resolver: zodResolver(
+      (isProfileCompletion ? driverSignupProfileSchema : driverSignupSchema) as typeof driverSignupSchema,
+    ),
     mode: 'onChange',
     defaultValues: {
       activityType: initialActivityType,
@@ -80,8 +85,30 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
     }
   }, [watchCountry, setValue]);
 
+  useEffect(() => {
+    if (!isProfileCompletion) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      const email = data.session?.user.email;
+      if (email) setValue('email', email, { shouldValidate: true });
+      else navigate(href('/driver-login'), { replace: true });
+    });
+    // `href` change à chaque rendu : le préremplissage ne doit tourner qu'une fois.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isProfileCompletion]);
+
+  /** Abandon du profil : on ferme la session ouverte par le code. */
+  const handleBack = async () => {
+    if (isProfileCompletion) {
+      await supabase.auth.signOut({ scope: 'local' });
+      navigate(href('/driver-login'), { replace: true });
+      return;
+    }
+    onBack();
+  };
+
   const onSubmit = async (data: DriverSignupFormData) => {
-    if (captcha.missing) {
+    // Profil seul : aucun appel d'authentification, donc pas de vérification anti-robot.
+    if (!isProfileCompletion && captcha.missing) {
       setError(CAPTCHA_REQUIRED_MESSAGE);
       return;
     }
@@ -90,75 +117,86 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
     data.phone = normalizePhone(data.phone, data.country);
     
     try {
-      console.log('🔍 Vérification de l\'email avant création...');
+      let userId: string | undefined;
+      if (isProfileCompletion) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        userId = sessionData.session?.user.id;
+        if (!userId) {
+          navigate(href('/driver-login'), { replace: true });
+          return;
+        }
+      } else {
+        console.log('🔍 Vérification de l\'email avant création...');
       
-      // Vérification côté serveur : les tables clients / drivers ne sont plus lisibles sans connexion
-      const emailCheck = await checkEmailAvailable(data.email);
-      if (!emailCheck.available) {
-        setError(
-          emailCheck.usedBy === 'driver'
-            ? 'Cette adresse email est déjà utilisée par un compte chauffeur. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte chauffeur.'
-            : 'Cette adresse email est déjà utilisée par un compte client. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte client.'
-        );
-        setIsSubmitting(false);
-        return;
-      }
+        // Vérification côté serveur : les tables clients / drivers ne sont plus lisibles sans connexion
+        const emailCheck = await checkEmailAvailable(data.email);
+        if (!emailCheck.available) {
+          setError(
+            emailCheck.usedBy === 'driver'
+              ? 'Cette adresse email est déjà utilisée par un compte chauffeur. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte chauffeur.'
+              : 'Cette adresse email est déjà utilisée par un compte client. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte client.'
+          );
+          setIsSubmitting(false);
+          return;
+        }
 
-      console.log('✅ Email libre, création de l\'utilisateur...');
+        console.log('✅ Email libre, création de l\'utilisateur...');
       
-      // Si l'email n'existe pas, créer l'utilisateur
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: data.email,
-        password: data.password,
-        options: {
-          captchaToken: captcha.token,
-          // Rediriger vers l'application après confirmation
-          emailRedirectTo: `${window.location.origin}/driver-login?account=confirmed`,
-          data: {
-            first_name: data.firstName,
-            last_name: data.lastName,
-            user_type: 'driver'
+        // Si l'email n'existe pas, créer l'utilisateur
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+          email: data.email,
+          password: data.password,
+          options: {
+            captchaToken: captcha.token,
+            // Rediriger vers l'application après confirmation
+            emailRedirectTo: `${window.location.origin}/driver-login?account=confirmed`,
+            data: {
+              first_name: data.firstName,
+              last_name: data.lastName,
+              user_type: 'driver'
+            }
           }
-        }
-      });
-      captcha.reset(); // un jeton ne sert qu'une fois
+        });
+        captcha.reset(); // un jeton ne sert qu'une fois
 
-      console.log('📧 Réponse Supabase Auth:', { authData, authError });
+        console.log('📧 Réponse Supabase Auth:', { authData, authError });
 
-      if (authError) {
-        console.error('❌ Erreur Supabase Auth:', authError);
+        if (authError) {
+          console.error('❌ Erreur Supabase Auth:', authError);
         
-        if (authError.message.includes('email_address_invalid')) {
-          setError('Cet email a été rejeté par le serveur. Veuillez essayer avec une adresse email différente.');
+          if (authError.message.includes('email_address_invalid')) {
+            setError('Cet email a été rejeté par le serveur. Veuillez essayer avec une adresse email différente.');
+            setIsSubmitting(false);
+            return;
+          }
+        
+          if (authError.message.includes('invalid') && authError.message.includes('email')) {
+            setError('Email rejeté par le serveur. Essayez avec un email différent.');
+            setIsSubmitting(false);
+            return;
+          }
+        
+          if (authError.message.includes('over_email_send_rate_limit')) {
+            setError('Trop de tentatives d\'inscription. Veuillez attendre quelques secondes avant de réessayer.');
+          } else {
+            setError(`Erreur lors de l'inscription: ${authError.message}`);
+          }
           setIsSubmitting(false);
           return;
         }
-        
-        if (authError.message.includes('invalid') && authError.message.includes('email')) {
-          setError('Email rejeté par le serveur. Essayez avec un email différent.');
-          setIsSubmitting(false);
-          return;
-        }
-        
-        if (authError.message.includes('over_email_send_rate_limit')) {
-          setError('Trop de tentatives d\'inscription. Veuillez attendre quelques secondes avant de réessayer.');
-        } else {
-          setError(`Erreur lors de l'inscription: ${authError.message}`);
-        }
-        setIsSubmitting(false);
-        return;
+
+        console.log('✅ Utilisateur créé avec succès:', authData.user?.id);
+        userId = authData.user?.id;
       }
-
-      console.log('✅ Utilisateur créé avec succès:', authData.user?.id);
 
       // Insérer les détails du chauffeur dans la table drivers
-      if (authData.user) {
+      if (userId) {
         console.log('📝 Insertion du profil chauffeur...');
         
         const { error: profileError } = await supabase
           .from('drivers')
           .insert({
-            id: authData.user.id,
+            id: userId,
             first_name: data.firstName,
             last_name: data.lastName,
             email: data.email,
@@ -223,6 +261,10 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
       }
 
       console.log('🎉 Inscription terminée avec succès');
+      if (isProfileCompletion) {
+        navigate('/dashboard', { replace: true });
+        return;
+      }
       setRegisteredActivityType(data.activityType);
       setSubmitSuccess(true);
       
@@ -337,7 +379,7 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
           {/* Formulaire */}
           <div className="order-2 lg:order-1 flex-1 p-6 sm:p-8 lg:p-12">
             <button
-              onClick={onBack}
+              onClick={() => void handleBack()}
               className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 sm:mb-8 transition-colors group"
             >
               <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
@@ -346,7 +388,9 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
 
             <div className="mb-6 sm:mb-8">
               <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 mb-2 sm:mb-3">
-                {en ? 'Become a TuniDrive partner' : 'Devenez partenaire TuniDrive'}
+                {isProfileCompletion
+                  ? (en ? 'Complete your profile' : 'Complétez votre profil')
+                  : (en ? 'Become a TuniDrive partner' : 'Devenez partenaire TuniDrive')}
               </h1>
               <p className="text-gray-600 text-base sm:text-lg">
                 {en ? 'Passenger transport, local or international parcels — choose your activity' : 'Transport de personnes, colis locaux ou internationaux — choisissez votre activité'}
@@ -448,6 +492,7 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
                   {...register('email')}
                   type="email"
                   placeholder={en ? 'Email address' : 'Adresse email'}
+                  readOnly={isProfileCompletion}
                   className={`block w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
                     errors.email ? 'border-danger-500' : 'border-gray-300'
                   }`}
@@ -479,68 +524,72 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
                 />
               </div>
 
-              <div className="relative">
-                <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  {...register('password')}
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={en ? 'Password' : 'Mot de passe'}
-                  className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
-                    errors.password ? 'border-danger-500' : 'border-gray-300'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute top-0 right-0 pr-3 h-12 flex items-center"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                  ) : (
-                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                  )}
-                </button>
-                {errors.password && (
-                  <p className="mt-2 text-sm text-danger-600">{te(errors.password.message)}</p>
-                )}
-              </div>
+              {!isProfileCompletion && (
+                <>
+                  <div className="relative">
+                    <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
+                      <Lock className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      {...register('password')}
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={en ? 'Password' : 'Mot de passe'}
+                      className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
+                        errors.password ? 'border-danger-500' : 'border-gray-300'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute top-0 right-0 pr-3 h-12 flex items-center"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      ) : (
+                        <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      )}
+                    </button>
+                    {errors.password && (
+                      <p className="mt-2 text-sm text-danger-600">{te(errors.password.message)}</p>
+                    )}
+                  </div>
 
-              {watchPassword && (
-                <PasswordStrengthIndicator 
-                  password={watchPassword} 
-                  className="bg-gray-50 p-4 rounded-lg"
-                />
+                  {watchPassword && (
+                    <PasswordStrengthIndicator 
+                      password={watchPassword} 
+                      className="bg-gray-50 p-4 rounded-lg"
+                    />
+                  )}
+
+                  <div className="relative">
+                    <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
+                      <Lock className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      {...register('confirmPassword')}
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      placeholder={en ? 'Confirm password' : 'Confirmer le mot de passe'}
+                      className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
+                        errors.confirmPassword ? 'border-danger-500' : 'border-gray-300'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute top-0 right-0 pr-3 h-12 flex items-center"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      ) : (
+                        <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      )}
+                    </button>
+                    {errors.confirmPassword && (
+                      <p className="mt-2 text-sm text-danger-600">{te(errors.confirmPassword.message)}</p>
+                    )}
+                  </div>
+                </>
               )}
-
-              <div className="relative">
-                <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  {...register('confirmPassword')}
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  placeholder={en ? 'Confirm password' : 'Confirmer le mot de passe'}
-                  className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
-                    errors.confirmPassword ? 'border-danger-500' : 'border-gray-300'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute top-0 right-0 pr-3 h-12 flex items-center"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                  ) : (
-                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                  )}
-                </button>
-                {errors.confirmPassword && (
-                  <p className="mt-2 text-sm text-danger-600">{te(errors.confirmPassword.message)}</p>
-                )}
-              </div>
 
             {/* Directive légale pour les chauffeurs */}
             <div className="bg-warning-50 border border-warning-200 rounded-lg p-4">
@@ -575,7 +624,7 @@ export const DriverSignup: React.FC<DriverSignupProps> = ({ onBack }) => {
               </ul>
             </div>
 
-              {captcha.widget}
+              {!isProfileCompletion && captcha.widget}
 
               <Button
                 type="submit"

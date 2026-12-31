@@ -96,7 +96,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onClientLogin, onClientSig
               <p className="text-sm font-semibold text-gray-500 mb-3">
                 {en ? 'About' : 'À propos'}
               </p>
-              <h1 className="text-4xl md:text-5xl font-semibold text-gray-900 leading-tight tracking-tight mb-6">
+              <h1 className="text-display-md sm:text-display-lg font-semibold text-gray-950 mb-6 tracking-tight leading-[1.05]">
                 {en ? 'How does TuniDrive work?' : 'Comment fonctionne TuniDrive ?'}
               </h1>
               <p className="page-subheading">

@@ -2,6 +2,7 @@ import { trackTikTok } from '../utils/analytics';
 import { checkEmailAvailable } from '../utils/emailAvailability';
 import { authBearer } from '../utils/edgeAuth';
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { User, Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
@@ -9,7 +10,7 @@ import { SignupCountryPhoneFields } from './ui/SignupCountryPhoneFields';
 import { Button } from './ui/Button';
 import { CityInput } from './ui/CityInput';
 import { PasswordStrengthIndicator } from './PasswordStrengthIndicator';
-import { clientSignupSchema, normalizePhone } from '../utils/validation';
+import { clientProfileSchema, clientSignupSchema, normalizePhone } from '../utils/validation';
 import { ClientSignupFormData } from '../types';
 import type { SignupCountryCode } from '../utils/signupCountries';
 import { supabase } from '../lib/supabase';
@@ -34,6 +35,10 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const captcha = useTurnstile();
+  const navigate = useNavigate();
+  // `complete=1` : e-mail déjà vérifié par code, il ne manque que le profil.
+  const [searchParams] = useSearchParams();
+  const isProfileCompletion = searchParams.get('complete') === '1';
   const {
     register,
     handleSubmit,
@@ -41,7 +46,9 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
     setValue,
     formState: { errors, isValid }
   } = useForm<ClientSignupFormData>({
-    resolver: zodResolver(clientSignupSchema),
+    resolver: zodResolver(
+      (isProfileCompletion ? clientProfileSchema : clientSignupSchema) as typeof clientSignupSchema,
+    ),
     mode: 'onChange',
     defaultValues: {
       country: 'TN',
@@ -65,8 +72,30 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
     }
   }, [watchCountry, setValue]);
 
+  useEffect(() => {
+    if (!isProfileCompletion) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      const email = data.session?.user.email;
+      if (email) setValue('email', email, { shouldValidate: true });
+      else navigate(href('/client-login'), { replace: true });
+    });
+    // `href` change à chaque rendu : le préremplissage ne doit tourner qu'une fois.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isProfileCompletion]);
+
+  /** Abandon du profil : on ferme la session ouverte par le code. */
+  const handleBack = async () => {
+    if (isProfileCompletion) {
+      await supabase.auth.signOut({ scope: 'local' });
+      navigate(href('/client-login'), { replace: true });
+      return;
+    }
+    onBack();
+  };
+
   const onSubmit = async (data: ClientSignupFormData) => {
-    if (captcha.missing) {
+    // Profil seul : aucun appel d'authentification, donc pas de vérification anti-robot.
+    if (!isProfileCompletion && captcha.missing) {
       setError(CAPTCHA_REQUIRED_MESSAGE);
       return;
     }
@@ -75,60 +104,71 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
     // Normalisation du numéro avant envoi (sécurité si onBlur n'a pas encore été déclenché)
     data.phone = normalizePhone(data.phone, data.country);
     try {
-      // Vérifier si l'email existe déjà AVANT de créer l'utilisateur
-      console.log('🔍 Vérification de l\'email avant création...');
-      
-      // Vérification côté serveur : les tables clients / drivers ne sont plus lisibles sans connexion
-      const emailCheck = await checkEmailAvailable(data.email);
-      if (!emailCheck.available) {
-        setError(
-          emailCheck.usedBy === 'driver'
-            ? 'Cette adresse email est déjà utilisée par un compte chauffeur. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte chauffeur.'
-            : 'Cette adresse email est déjà utilisée par un compte client. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte existant.'
-        );
-        setIsSubmitting(false);
-        return;
-      }
-
-      console.log('✅ Email libre, création de l\'utilisateur...');
-      
-      // Si l'email n'existe pas, créer l'utilisateur
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: data.email,
-        password: data.password,
-        options: {
-          captchaToken: captcha.token,
-          emailRedirectTo: `${window.location.origin}/client-login?account=confirmed`,
-          data: {
-            first_name: data.firstName,
-            last_name: data.lastName,
-            user_type: 'client',
-          },
-        },
-      });
-      captcha.reset(); // un jeton ne sert qu'une fois
-
-      if (authError) {
-        console.error("Erreur lors de l'inscription:", authError);
-        if (authError.message.includes('email_address_invalid')) {
-          setError('Cet email a été rejeté par le serveur. Veuillez essayer avec une adresse email différente.');
-        } else if (authError.message.includes('over_email_send_rate_limit')) {
-          setError('Trop de tentatives d\'inscription. Veuillez attendre quelques secondes avant de réessayer.');
-        } else {
-          setError(`Erreur lors de l'inscription: ${authError.message}`);
+      let userId: string | undefined;
+      if (isProfileCompletion) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        userId = sessionData.session?.user.id;
+        if (!userId) {
+          navigate(href('/client-login'), { replace: true });
+          return;
         }
-        setIsSubmitting(false);
-        return;
+      } else {
+        // Vérifier si l'email existe déjà AVANT de créer l'utilisateur
+        console.log('🔍 Vérification de l\'email avant création...');
+      
+        // Vérification côté serveur : les tables clients / drivers ne sont plus lisibles sans connexion
+        const emailCheck = await checkEmailAvailable(data.email);
+        if (!emailCheck.available) {
+          setError(
+            emailCheck.usedBy === 'driver'
+              ? 'Cette adresse email est déjà utilisée par un compte chauffeur. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte chauffeur.'
+              : 'Cette adresse email est déjà utilisée par un compte client. Veuillez utiliser une autre adresse email ou vous connecter avec votre compte existant.'
+          );
+          setIsSubmitting(false);
+          return;
+        }
+
+        console.log('✅ Email libre, création de l\'utilisateur...');
+      
+        // Si l'email n'existe pas, créer l'utilisateur
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+          email: data.email,
+          password: data.password,
+          options: {
+            captchaToken: captcha.token,
+            emailRedirectTo: `${window.location.origin}/client-login?account=confirmed`,
+            data: {
+              first_name: data.firstName,
+              last_name: data.lastName,
+              user_type: 'client',
+            },
+          },
+        });
+        captcha.reset(); // un jeton ne sert qu'une fois
+
+        if (authError) {
+          console.error("Erreur lors de l'inscription:", authError);
+          if (authError.message.includes('email_address_invalid')) {
+            setError('Cet email a été rejeté par le serveur. Veuillez essayer avec une adresse email différente.');
+          } else if (authError.message.includes('over_email_send_rate_limit')) {
+            setError('Trop de tentatives d\'inscription. Veuillez attendre quelques secondes avant de réessayer.');
+          } else {
+            setError(`Erreur lors de l'inscription: ${authError.message}`);
+          }
+          setIsSubmitting(false);
+          return;
+        }
+        userId = authData.user?.id;
       }
 
-      if (authData.user) {
+      if (userId) {
         console.log('✅ Utilisateur créé, insertion du profil...');
         
         // Insérer le profil client
         const { error: profileError } = await supabase
           .from('clients')
           .insert({
-            id: authData.user.id,
+            id: userId,
             first_name: data.firstName,
             last_name: data.lastName,
             email: data.email,
@@ -181,14 +221,18 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
 
           if (!response.ok) {
             console.warn('⚠️ Erreur lors de l\'envoi de la notification:', response.status, response.statusText);
-            return; // Ne pas faire échouer l'inscription
+          } else {
+            console.log('✅ Notification d\'inscription envoyée au support');
           }
-          
-          console.log('✅ Notification d\'inscription envoyée au support');
         } catch (notificationError) {
           console.warn('⚠️ Erreur lors de l\'envoi de la notification:', notificationError);
           // Ne pas faire échouer l'inscription si la notification échoue
         }
+      }
+
+      if (isProfileCompletion) {
+        navigate(href('/client-dashboard'), { replace: true });
+        return;
       }
 
       setSubmitSuccess(true);
@@ -289,7 +333,7 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
           {/* Formulaire */}
           <div className="order-2 lg:order-1 flex-1 p-6 sm:p-8 lg:p-12">
             <button
-              onClick={onBack}
+              onClick={() => void handleBack()}
               className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 sm:mb-8 transition-colors group"
             >
               <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
@@ -297,7 +341,10 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
             </button>
 
             <div className="mb-6 sm:mb-8">
-              <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 mb-2">{en ? 'Create a rider account' : 'Créer un compte client'}</h1>
+              <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 mb-2">{isProfileCompletion
+                  ? (en ? 'Complete your profile' : 'Complétez votre profil')
+                  : (en ? 'Create a rider account' : 'Créer un compte client')}
+              </h1>
               <p className="text-gray-600 text-base sm:text-lg">
                 {hasPendingQuote()
                   ? (en ? 'Finish your booking by creating an account' : 'Finalisez votre réservation en créant votre compte')
@@ -371,6 +418,7 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
                   {...register('email')}
                   type="email"
                   placeholder={en ? 'Email address' : 'Adresse email'}
+                  readOnly={isProfileCompletion}
                   autoComplete="email"
                   inputMode="email"
                   className={`block w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
@@ -402,64 +450,68 @@ export const ClientSignup: React.FC<ClientSignupProps> = ({ onBack }) => {
                 />
               </div>
 
-              {/* MOT DE PASSE — vient après la ville */}
-              <div className="relative">
-                <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  {...register('password')}
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder={en ? 'Password' : 'Mot de passe'}
-                  autoComplete="new-password"
-                  className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
-                    errors.password ? 'border-danger-500' : 'border-gray-300'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute top-0 right-0 pr-3 h-12 flex items-center"
-                  aria-label={showPassword ? (en ? 'Hide password' : 'Masquer le mot de passe') : (en ? 'Show password' : 'Afficher le mot de passe')}
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" /> : <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />}
-                </button>
-                {errors.password && <p className="mt-2 text-sm text-danger-600">{te(errors.password.message)}</p>}
-              </div>
+              {!isProfileCompletion && (
+                <>
+                  {/* MOT DE PASSE — vient après la ville */}
+                  <div className="relative">
+                    <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
+                      <Lock className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      {...register('password')}
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={en ? 'Password' : 'Mot de passe'}
+                      autoComplete="new-password"
+                      className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
+                        errors.password ? 'border-danger-500' : 'border-gray-300'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute top-0 right-0 pr-3 h-12 flex items-center"
+                      aria-label={showPassword ? (en ? 'Hide password' : 'Masquer le mot de passe') : (en ? 'Show password' : 'Afficher le mot de passe')}
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" /> : <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />}
+                    </button>
+                    {errors.password && <p className="mt-2 text-sm text-danger-600">{te(errors.password.message)}</p>}
+                  </div>
 
-              {/* Indicateur de force */}
-              {watchPassword && (
-                <PasswordStrengthIndicator password={watchPassword} className="bg-gray-50 p-4 rounded-lg" />
+                  {/* Indicateur de force */}
+                  {watchPassword && (
+                    <PasswordStrengthIndicator password={watchPassword} className="bg-gray-50 p-4 rounded-lg" />
+                  )}
+
+                  {/* CONFIRMER — vient en dernier */}
+                  <div className="relative">
+                    <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
+                      <Lock className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      {...register('confirmPassword')}
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      placeholder={en ? 'Confirm password' : 'Confirmer le mot de passe'}
+                      autoComplete="new-password"
+                      className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
+                        errors.confirmPassword ? 'border-danger-500' : 'border-gray-300'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      className="absolute top-0 right-0 pr-3 h-12 flex items-center"
+                      aria-label={showConfirmPassword ? (en ? 'Hide confirmation' : 'Masquer la confirmation') : (en ? 'Show confirmation' : 'Afficher la confirmation')}
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" /> : <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />}
+                    </button>
+                    {errors.confirmPassword && (
+                      <p className="mt-2 text-sm text-danger-600">{te(errors.confirmPassword.message)}</p>
+                    )}
+                  </div>
+                </>
               )}
 
-              {/* CONFIRMER — vient en dernier */}
-              <div className="relative">
-                <div className="absolute top-0 left-0 pl-3 h-12 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  {...register('confirmPassword')}
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  placeholder={en ? 'Confirm password' : 'Confirmer le mot de passe'}
-                  autoComplete="new-password"
-                  className={`block w-full pl-10 pr-12 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 transition-colors ${
-                    errors.confirmPassword ? 'border-danger-500' : 'border-gray-300'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute top-0 right-0 pr-3 h-12 flex items-center"
-                  aria-label={showConfirmPassword ? (en ? 'Hide confirmation' : 'Masquer la confirmation') : (en ? 'Show confirmation' : 'Afficher la confirmation')}
-                >
-                  {showConfirmPassword ? <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" /> : <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />}
-                </button>
-                {errors.confirmPassword && (
-                  <p className="mt-2 text-sm text-danger-600">{te(errors.confirmPassword.message)}</p>
-                )}
-              </div>
-
-              {captcha.widget}
+              {!isProfileCompletion && captcha.widget}
 
               <Button
                 type="submit"
