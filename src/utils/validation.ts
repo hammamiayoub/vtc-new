@@ -147,6 +147,26 @@ export const driverSignupSchema = signupObjectSchema
   })
   .superRefine(refineSignupPhone);
 
+/** Profil seul : l'adresse est déjà vérifiée par code, il n'y a pas de mot de passe. */
+export const clientProfileSchema = z
+  .object({
+    firstName: signupObjectSchema.shape.firstName,
+    lastName: signupObjectSchema.shape.lastName,
+    email: signupObjectSchema.shape.email,
+    ...signupContactFieldsSchema,
+  })
+  .superRefine(refineSignupPhone);
+
+export const driverSignupProfileSchema = signupObjectSchema
+  .omit({ password: true, confirmPassword: true })
+  .extend({
+    activityType: z.enum(['vtc', 'transporteur_local', 'transporteur_international'], {
+      message: 'Veuillez choisir votre type d\'activité',
+    }),
+    ...signupContactFieldsSchema,
+  })
+  .superRefine(refineSignupPhone);
+
 export const clientSignupSchema = z
   .object({
     firstName: z

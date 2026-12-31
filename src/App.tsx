@@ -321,6 +321,9 @@ function AppContent({ cookieConsent }: { cookieConsent: CookieConsentChoice | nu
               navigate(href(role === 'driver' ? '/driver-login' : '/client-login'), { replace: true })
             }
             onSignup={(role) => navigate(href(role === 'driver' ? '/signup' : '/client-signup'))}
+            onCompleteProfile={(role) =>
+              navigate(`${href(role === 'driver' ? '/signup' : '/client-signup')}?complete=1`)
+            }
             onLoginSuccess={(role) => {
               if (role === 'driver') navigate('/dashboard');
               else navigate(href('/client-dashboard'));

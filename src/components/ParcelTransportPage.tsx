@@ -109,7 +109,7 @@ export const ParcelTransportPage: React.FC = () => {
               <Globe size={16} aria-hidden="true" />
               {en ? 'Europe ↔ Tunisia' : 'Europe ↔ Tunisie'}
             </span>
-            <h1 className="text-4xl md:text-6xl font-semibold text-gray-900 mb-6 tracking-tight leading-tight">
+            <h1 className="text-display-md sm:text-display-lg font-semibold text-gray-950 mb-6 tracking-tight leading-[1.05]">
               {en
                 ? 'Parcel and goods transport between Europe and Tunisia'
                 : "Transport de colis et marchandises entre l'Europe et la Tunisie"}
@@ -128,7 +128,7 @@ export const ParcelTransportPage: React.FC = () => {
               <Button
                 size="lg"
                 onClick={() => navigate(href('/client-signup'))}
-                className="text-lg px-8 py-4 bg-black hover:bg-gray-800 text-white rounded-lg font-medium inline-flex items-center justify-center gap-2"
+                className="h-12 px-7 text-base bg-gray-950 hover:bg-gray-800 text-white rounded-full font-medium inline-flex items-center justify-center gap-2"
               >
                 {en ? 'Request a free quote' : 'Demander un devis gratuit'}
                 <ArrowRight size={20} aria-hidden="true" />
@@ -136,14 +136,14 @@ export const ParcelTransportPage: React.FC = () => {
               <Button
                 size="lg"
                 onClick={() => navigate(href('/client-login'))}
-                className="text-lg px-8 py-4 bg-white border-2 border-gray-300 text-gray-900 hover:bg-gray-50 rounded-lg font-medium"
+                className="h-12 px-7 text-base bg-white border border-gray-300 text-gray-950 hover:bg-gray-50 rounded-full font-medium"
               >
                 {en ? 'I already have an account' : "J'ai déjà un compte"}
               </Button>
               <Button
                 size="lg"
                 onClick={() => navigate(href('/signup?activity=transporteur'))}
-                className="text-lg px-8 py-4 bg-white border-2 border-gray-300 text-gray-900 hover:bg-gray-50 rounded-lg font-medium"
+                className="h-12 px-7 text-base bg-white border border-gray-300 text-gray-950 hover:bg-gray-50 rounded-full font-medium"
               >
                 {en ? 'Become a partner carrier' : 'Devenez un transporteur partenaire'}
               </Button>
@@ -335,7 +335,7 @@ export const ParcelTransportPage: React.FC = () => {
           <Button
             size="lg"
             onClick={() => navigate(href('/client-signup'))}
-            className="text-lg px-8 py-4 bg-white text-gray-900 hover:bg-gray-100 rounded-lg font-medium inline-flex items-center gap-2"
+            className="h-12 px-7 text-base bg-white text-gray-950 hover:bg-gray-100 rounded-full font-medium inline-flex items-center gap-2"
           >
             {en ? 'Start my quote request' : 'Commencer ma demande de devis'}
             <ArrowRight size={20} aria-hidden="true" />

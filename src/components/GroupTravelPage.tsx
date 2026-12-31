@@ -113,7 +113,7 @@ export const GroupTravelPage: React.FC = () => {
               <Users size={16} aria-hidden="true" />
               {en ? 'Groups coming from abroad' : 'Groupes venant de l\'étranger'}
             </span>
-            <h1 className="text-4xl md:text-5xl font-semibold text-gray-900 mb-6 tracking-tight leading-tight">
+            <h1 className="text-display-md sm:text-display-lg font-semibold text-gray-950 mb-6 tracking-tight leading-[1.05]">
               {en
                 ? 'We organize transport for groups staying in Tunisia'
                 : 'Nous organisons les déplacements des groupes en séjour en Tunisie'}
@@ -133,7 +133,7 @@ export const GroupTravelPage: React.FC = () => {
                 href={whatsAppHref(en)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 text-lg px-8 py-4 bg-black hover:bg-gray-800 text-white rounded-lg font-medium"
+                className="inline-flex items-center justify-center gap-2 h-12 px-7 text-base bg-gray-950 hover:bg-gray-800 text-white rounded-full font-medium"
               >
                 {en ? 'Organize a stay' : 'Organiser un séjour'}
                 <ArrowRight size={20} aria-hidden="true" />
@@ -141,7 +141,7 @@ export const GroupTravelPage: React.FC = () => {
               <Button
                 size="lg"
                 onClick={() => navigate(href('/client-signup'))}
-                className="text-lg px-8 py-4 bg-white border-2 border-gray-300 text-gray-900 hover:bg-gray-50 rounded-lg font-medium"
+                className="h-12 px-7 text-base bg-white border border-gray-300 text-gray-950 hover:bg-gray-50 rounded-full font-medium"
               >
                 {en ? 'Create a client account' : 'Créer un compte client'}
               </Button>
@@ -256,14 +256,14 @@ export const GroupTravelPage: React.FC = () => {
                 href={whatsAppHref(en)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-black hover:bg-gray-800 text-white rounded-lg font-medium"
+                className="inline-flex items-center justify-center gap-2 h-12 px-7 text-base bg-gray-950 hover:bg-gray-800 text-white rounded-full font-medium"
               >
                 WhatsApp
               </a>
               <Button
                 size="lg"
                 onClick={() => navigate(href('/client-login'))}
-                className="px-8 py-4 bg-white border-2 border-gray-300 text-gray-900 hover:bg-gray-50 rounded-lg font-medium"
+                className="h-12 px-7 text-base bg-white border border-gray-300 text-gray-950 hover:bg-gray-50 rounded-full font-medium"
               >
                 {en ? 'Book a single transfer' : 'Réserver un transfert'}
               </Button>

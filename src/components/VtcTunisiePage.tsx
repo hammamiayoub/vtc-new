@@ -45,7 +45,7 @@ export const VtcTunisiePage: React.FC<VtcTunisiePageProps> = ({ onClientLogin })
             <p className="text-sm font-medium text-gray-500 mb-3">
               {en ? 'Tunisia · Private driver' : 'VTC Tunisie · Chauffeur privé'}
             </p>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-semibold text-gray-900 mb-6 leading-tight tracking-tight">
+            <h1 className="text-display-md sm:text-display-lg font-semibold text-gray-950 mb-6 tracking-tight leading-[1.05]">
               {en
                 ? 'Private driver in Tunisia — book online'
                 : 'VTC Tunisie — Réservez votre chauffeur privé en ligne'}
@@ -74,14 +74,14 @@ export const VtcTunisiePage: React.FC<VtcTunisiePageProps> = ({ onClientLogin })
               <Button
                 size="lg"
                 onClick={onClientLogin}
-                className="text-lg px-8 py-4 bg-black hover:bg-gray-800 text-white rounded-lg font-medium inline-flex items-center justify-center gap-2"
+                className="h-12 px-7 text-base bg-gray-950 hover:bg-gray-800 text-white rounded-full font-medium inline-flex items-center justify-center gap-2"
               >
                 {en ? 'Book a driver' : 'Réserver un chauffeur'}
                 <ArrowRight size={20} />
               </Button>
               <Link
                 to={href('/signup')}
-                className="text-lg px-8 py-4 bg-white border-2 border-gray-300 text-gray-900 hover:bg-gray-50 rounded-lg font-medium inline-flex items-center justify-center gap-2 text-center"
+                className="h-12 px-7 text-base bg-white border border-gray-300 text-gray-950 hover:bg-gray-50 rounded-full font-medium inline-flex items-center justify-center gap-2 text-center"
               >
                 {en ? 'Become a driver' : 'Devenir chauffeur VTC'}
               </Link>
